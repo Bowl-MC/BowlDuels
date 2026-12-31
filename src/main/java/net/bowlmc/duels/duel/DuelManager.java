@@ -2,6 +2,7 @@ package net.bowlmc.duels.duel;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -234,6 +235,19 @@ public final class DuelManager {
         return false;
     }
 
+    /** Los jugadores a los que {@code p} puede retar ahora, por orden alfabetico. */
+    public List<Player> rivals(Player p) {
+        return Bukkit.getOnlinePlayers().stream().map(Player.class::cast)
+                .filter(o -> !o.equals(p) && p.canSee(o) && problem(o) == null)
+                .sorted(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    /** Quien le ha retado y sigue esperando respuesta, del mas antiguo al mas nuevo. */
+    public List<Player> challengers(Player p) {
+        return requests.to(p.getUniqueId(), now()).stream().map(Bukkit::getPlayer)
+                .filter(o -> o != null && p.canSee(o)).toList();
+    }
+
     public boolean betsOpen() {
         return config.get().bets();
     }
@@ -284,7 +298,7 @@ public final class DuelManager {
     /** Argumentos con las condiciones: kit y apuesta. */
     public Map<String, String> args(Terms t, String... more) {
         Map<String, String> out = new HashMap<>();
-        out.put("kit", t.own() ? messages.text("word.own") : t.kit().name());
+        out.put("kit", t.own() ? messages.text("word.own") : t.kit().id());
         out.put("bet", messages.text(t.bet() ? "word.bet" : "word.no-bet"));
         for (int i = 0; i < more.length; i += 2) {
             out.put(more[i], more[i + 1]);
@@ -431,7 +445,7 @@ public final class DuelManager {
             }
         }
         DuelRow row = new DuelRow(d.id, d.sides[0].id, d.sides[0].name, d.sides[1].id, d.sides[1].name,
-                d.own() ? null : d.terms.kit().name(), d.sides[0].coins, d.sides[1].coins);
+                d.own() ? null : d.terms.kit().id(), d.sides[0].coins, d.sides[1].coins);
         d.charging = true;
         data.run(() -> {
             store.create(row, charges);

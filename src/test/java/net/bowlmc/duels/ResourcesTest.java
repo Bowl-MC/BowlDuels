@@ -37,7 +37,8 @@ class ResourcesTest {
     private static Set<String> placeholders(String text) {
         return Pattern.compile("(?<!\\\\)<([a-z]+)>").matcher(text).results().map(r -> r.group(1))
                 .filter(t -> Set.of("player", "kit", "bet", "seconds", "count", "balance", "min", "max", "pot", "stake",
-                        "position", "arena", "theme", "state", "list", "name").contains(t))
+                        "position", "arena", "theme", "state", "list", "name", "id", "won", "lost",
+                        "page", "pages", "step").contains(t))
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 
@@ -75,8 +76,10 @@ class ResourcesTest {
             wanted.addAll(Set.of("end." + side + "-chat", "end." + side + "-bet", "end." + side + "-items"));
         }
         wanted.add("end.draw-bet");
-        wanted.addAll(Set.of("menu.back", "menu.back-lore", "menu.title.confirm", "menu.confirm.yes",
-                "menu.confirm.yes-lore", "menu.confirm.no", "menu.confirm.no-lore"));
+        wanted.addAll(Set.of("menu.back", "menu.back-lore", "menu.mine-lore", "menu.fun-lore", "menu.stake-lore"));
+        for (String what : Set.of("weapons", "armor", "totems", "apples")) {
+            wanted.add("menu.has-" + what);
+        }
         assertThat(wanted.stream().filter(k -> !es.isString(k) && !es.isConfigurationSection(k)
                 && !k.startsWith("bets."))).isEmpty();
     }
@@ -86,7 +89,7 @@ class ResourcesTest {
         Messages m = new Messages(MessageFiles.load(folder, n -> getClass().getResourceAsStream("/" + n), "es",
                 Logger.getAnonymousLogger()), Logger.getAnonymousLogger(), Map.of(), true);
         assertThat(m.text("word.cancel")).isEqualTo("cancelar");
-        assertThat(m.numbered("command.help", Map.of()).stream()
+        assertThat(m.numbered("command.guide", Map.of()).stream()
                 .map(PlainTextComponentSerializer.plainText()::serialize).toList())
                 .anySatisfy(l -> assertThat(l).contains("/duel <jugador>"))
                 .anySatisfy(l -> assertThat(l).contains("/duel rendirse"));

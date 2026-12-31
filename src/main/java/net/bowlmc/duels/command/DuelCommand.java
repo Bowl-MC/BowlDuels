@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
 public final class DuelCommand implements TabExecutor {
     static final String ADMIN = "bowlduels.admin";
     private static final List<String> WITH_PLAYER = List.of("retar", "aceptar", "rechazar");
-    private static final List<String> ALONE = List.of("premios", "rendirse");
+    private static final List<String> ALONE = List.of("premios", "rendirse", "ayuda");
     private static final List<String> ADMIN_SUBS = List.of("kit", "arena", "salida", "anular", "recargar");
 
     private final Messages messages;
@@ -49,6 +49,10 @@ public final class DuelCommand implements TabExecutor {
             return true;
         }
         if (args.length == 0) {
+            if (!screens.main(p)) {
+                help(p);
+            }
+        } else if (args.length == 1 && sub.equals("ayuda")) {
             help(p);
         } else if (args.length == 1 && sub.equals("premios")) {
             screens.prizes(p);
@@ -103,7 +107,7 @@ public final class DuelCommand implements TabExecutor {
     }
 
     private void help(Player p) {
-        messages.numbered("command.help", Map.of()).forEach(p::sendMessage);
+        messages.numbered("command.guide", Map.of()).forEach(p::sendMessage);
         if (p.hasPermission(ADMIN)) {
             messages.numbered("command.admin-help", Map.of()).forEach(p::sendMessage);
         }

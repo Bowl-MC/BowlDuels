@@ -48,6 +48,8 @@ public final class Table {
     boolean closed;
     /** Lo ultimo pintado de los segundos, para no repintar en balde. */
     int painted = -1;
+    /** Ultimo paso pintado de la onda del centro. */
+    int wave = -1;
 
     Table(Player a, Player b, Handshake handshake) {
         this.sides = List.of(new Side(a), new Side(b));

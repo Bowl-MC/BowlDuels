@@ -32,7 +32,7 @@ final class DuelLog {
 
     private void write(Duel d, String what) {
         String line = "[" + LocalDateTime.now().format(TIME) + "] #" + d.id + " " + side(d.sides[0]) + " vs "
-                + side(d.sides[1]) + " | " + (d.own() ? "inventario propio" : "kit " + d.terms.kit().name())
+                + side(d.sides[1]) + " | " + (d.own() ? "inventario propio" : "kit " + d.terms.kit().id())
                 + " | " + (d.terms.bet() ? "apuestas: " + stake(d.sides[0]) + ", " + stake(d.sides[1]) : "sin apuesta")
                 + " | arena " + d.arena.name() + " | " + what + System.lineSeparator();
         data.run(() -> {

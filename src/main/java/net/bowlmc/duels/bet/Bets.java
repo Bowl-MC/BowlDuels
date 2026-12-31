@@ -253,6 +253,8 @@ public final class Bets {
             if (left > 0) {
                 sound(t, "block.note_block.hat", 1.2f);
             }
+        } else {
+            menu.wave(t, now);
         }
     }
 

@@ -2,6 +2,7 @@ package net.bowlmc.duels;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -48,6 +49,9 @@ public final class BowlDuelsPlugin extends JavaPlugin {
 
     private ConfigFile file;
     private Messages messages;
+    /** Los del archivo, sin los nombres de los kits. */
+    private Map<String, String> texts;
+    private Kits kits;
     private DuelsConfig config;
     private Menus menus;
     private Database database;
@@ -59,7 +63,8 @@ public final class BowlDuelsPlugin extends JavaPlugin {
     public void onEnable() {
         file = ConfigFile.of(this, "config.yml", "themes");
         file.load();
-        messages = new Messages(texts(), getLogger(), Map.of(), smallCaps());
+        texts = readTexts();
+        messages = new Messages(texts, getLogger(), Map.of("kit", Kits.TEXT_KEY), smallCaps());
         if (!LicenseGuard.allows(this, PRODUCT, LicenseKey.PUBLIC, messages.plain("license.blocked", Map.of()))) {
             return;
         }
@@ -77,7 +82,9 @@ public final class BowlDuelsPlugin extends JavaPlugin {
         Ids ids = new Ids(System::currentTimeMillis, unfinished.lastId());
         Marks marks = new Marks(this);
         Locks locks = new Locks();
-        Kits kits = new Kits(folder.resolve("kits.yml"), data, getLogger());
+        kits = new Kits(folder.resolve("kits.yml"), data, getLogger());
+        kits.onChange(this::showTexts);
+        showTexts();
         Arenas arenas = new Arenas(this, data, () -> config);
         Prizes prizes = new Prizes(this, data, store, marks, ids);
         Escrow escrow = new Escrow(this, data, store, Money.find(getLogger()));
@@ -88,7 +95,7 @@ public final class BowlDuelsPlugin extends JavaPlugin {
         pvp.silence(this, duels::inOpenDuel);
 
         menus = new Menus(this);
-        Screens screens = new Screens(messages, duels, kits, prizes, () -> config);
+        Screens screens = new Screens(messages, duels, kits, prizes, () -> config, data, store);
         PlayerListener players = new PlayerListener(duels, combat, messages, () -> config, arenas.world());
         for (Listener l : List.of(players, new ArenaListener(arenas, duels, players, () -> config),
                 new BetListener(duels.bets(), duels, combat), new ChatListener(duels.bets()))) {
@@ -149,7 +156,14 @@ public final class BowlDuelsPlugin extends JavaPlugin {
         };
     }
 
-    private Map<String, String> texts() {
+    /** Pone los textos del archivo y, con ellos, los nombres de los kits. */
+    private void showTexts() {
+        Map<String, String> all = new HashMap<>(texts);
+        all.putAll(kits.texts());
+        messages.replace(all, smallCaps());
+    }
+
+    private Map<String, String> readTexts() {
         return MessageFiles.load(getDataFolder().toPath(), this::getResource, file.values().getString("language"),
                 getLogger());
     }
@@ -163,7 +177,8 @@ public final class BowlDuelsPlugin extends JavaPlugin {
         if (!file.reload()) {
             return false;
         }
-        messages.replace(texts(), smallCaps());
+        texts = readTexts();
+        showTexts();
         config = DuelsConfig.from(file.values(), getLogger());
         combat.setWindow(config.combatMillis());
         return true;

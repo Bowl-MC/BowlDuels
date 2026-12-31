@@ -249,6 +249,23 @@ public final class DuelStore {
         transaction(c -> addPrizes(c, prizes));
     }
 
+    /** Lo que ha ganado y perdido desde siempre: los duelos no se borran. */
+    public Score score(UUID player) {
+        String id = player.toString();
+        try (PreparedStatement ps = db.connection().prepareStatement("SELECT COALESCE(SUM(winner=?), 0), COUNT(*)"
+                + " FROM duels WHERE status='FINISHED' AND (a=? OR b=?)")) {
+            for (int i = 1; i <= 3; i++) {
+                ps.setString(i, id);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return new Score(rs.getInt(1), rs.getInt(2) - rs.getInt(1));
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public List<Prize> prizes(UUID player) {
         List<Prize> out = new ArrayList<>();
         try (PreparedStatement ps = db.connection().prepareStatement(

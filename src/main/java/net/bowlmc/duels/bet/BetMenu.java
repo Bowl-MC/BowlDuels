@@ -6,6 +6,7 @@ import net.bowlmc.duels.domain.Amounts;
 import net.bowlmc.duels.domain.Handshake;
 import net.bowlmc.duels.domain.Offer;
 import net.bowlmc.kit.menu.ItemBuilder;
+import net.bowlmc.kit.menu.Wave;
 import net.bowlmc.kit.text.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -29,6 +30,11 @@ public final class BetMenu {
     private static final int THEIR_STATE = 53;
     private static final int COLUMNS = 4;
     private static final int DIVIDER = 4;
+    /** Como en los demas menus de duelos: una onda calida que sale del centro. */
+    private static final Wave WAVE = new Wave(22, List.of(Material.BROWN_STAINED_GLASS_PANE,
+            Material.ORANGE_STAINED_GLASS_PANE, Material.YELLOW_STAINED_GLASS_PANE,
+            Material.ORANGE_STAINED_GLASS_PANE));
+    private static final long WAVE_MILLIS = 600;
 
     /** Identifica la ventana: de que apuesta y de que lado. */
     public record Holder(Table table, int side) implements InventoryHolder {
@@ -81,7 +87,7 @@ public final class BetMenu {
         inv.setItem(THEIR_STATE, other.prompting() ? icon(Material.YELLOW_CONCRETE, "menu.bet-their-typing", who)
                 : h.ready(1 - side) ? icon(Material.LIME_CONCRETE, "menu.bet-their-ready", who)
                 : icon(Material.RED_CONCRETE, "menu.bet-their-waiting", who));
-        divider(inv, h.countdown(now), totalSeconds);
+        divider(inv, h.countdown(now), totalSeconds, now);
     }
 
     private static void offer(Inventory inv, Offer<ItemStack> offer, boolean mine) {
@@ -104,11 +110,25 @@ public final class BetMenu {
         return icon(Material.RED_CONCRETE, "menu.bet-accept", Map.of());
     }
 
+    private static int frame(long now) {
+        return (int) (now / WAVE_MILLIS % WAVE.colors().size());
+    }
+
+    /** Mueve la onda de la columna del centro. Durante la cuenta atras no hay onda. */
+    void wave(Table table, long now) {
+        int frame = frame(now);
+        if (frame != table.wave && table.handshake.countdown(now) < 0) {
+            table.wave = frame;
+            table.sides.forEach(s -> divider(s.menu, -1, 0, now));
+        }
+    }
+
     /** La columna del centro se va poniendo verde durante la cuenta atras. */
-    private void divider(Inventory inv, int left, int total) {
+    private void divider(Inventory inv, int left, int total, long now) {
+        int frame = frame(now);
         int green = left < 0 ? 0 : (int) Math.ceil(6.0 * (total - left + 1) / (total + 1));
         for (int row = 0; row < 6; row++) {
-            ItemStack pane = left < 0 ? new ItemBuilder(messages, Material.GRAY_STAINED_GLASS_PANE).build()
+            ItemStack pane = left < 0 ? new ItemBuilder(messages, WAVE.at(row * 9 + DIVIDER, frame)).build()
                     : new ItemBuilder(messages, row < green ? Material.LIME_STAINED_GLASS_PANE
                             : Material.WHITE_STAINED_GLASS_PANE)
                             .name("menu.bet-countdown", Map.of("seconds", String.valueOf(left))).build()

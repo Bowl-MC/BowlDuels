@@ -2,6 +2,7 @@ package net.bowlmc.duels.command;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
@@ -10,19 +11,20 @@ import java.util.function.Supplier;
 import net.bowlmc.duels.arena.Arena;
 import net.bowlmc.duels.arena.Arenas;
 import net.bowlmc.duels.config.DuelsConfig;
+import net.bowlmc.duels.domain.KitNames;
+import net.bowlmc.duels.loadout.Icons;
 import net.bowlmc.duels.loadout.Kit;
 import net.bowlmc.duels.loadout.Kits;
 import net.bowlmc.duels.player.Items;
 import net.bowlmc.kit.text.Messages;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** Kits y arenas. */
 public final class AdminCommand {
     private static final String NAME = "[A-Za-z0-9_-]{1,24}";
-    private static final List<String> KIT = List.of("guardar", "borrar", "icono", "cargar", "lista");
+    private static final List<String> KIT = List.of("guardar", "nombre", "icono", "cargar", "borrar", "lista");
     private static final List<String> ARENA = List.of("crear", "crear-todas", "editar", "guardar", "salida1",
             "salida2", "borrar", "lista");
 
@@ -56,7 +58,7 @@ public final class AdminCommand {
                 listArenas(p);
             }
         } else if (sub.equals("kit")) {
-            kit(p, what, name, args.length > 2 ? args[2] : null);
+            kit(p, what, Arrays.copyOfRange(args, 1, args.length));
         } else {
             arena(p, what, name, args.length > 2 ? args[2] : null);
         }
@@ -73,32 +75,38 @@ public final class AdminCommand {
     // kits
 
     private void listKits(Player p) {
-        say(p, "admin.kits", "list", String.join(", ", kits.all().stream().map(Kit::name).toList()));
-        messages.numbered("command.kit-help", Map.of()).forEach(p::sendMessage);
+        say(p, "admin.kits-title", "count", String.valueOf(kits.all().size()));
+        kits.all().forEach(k -> p.sendMessage(messages.plain("admin.kit-line", Map.of("kit", k.id(), "id", k.id()))));
+        messages.numbered("command.kit-guide", Map.of()).forEach(p::sendMessage);
     }
 
-    private void kit(Player p, String what, String name, String extra) {
-        Kit kit = kits.get(name);
+    /** {@code rest} es todo lo que va detras de la orden: los nombres pueden llevar espacios. */
+    private void kit(Player p, String what, String[] rest) {
+        String typed = String.join(" ", rest);
         if (what.equals("guardar")) {
-            saveKit(p, name, extra, kit);
+            saveKit(p, typed);
             return;
         }
+        // Al cambiar el nombre, el kit va por delante del nombre nuevo.
+        int words = what.equals("nombre") ? kitWords(rest) : rest.length;
+        Kit kit = words == 0 ? null : kits.find(String.join(" ", Arrays.copyOf(rest, words)));
         if (kit == null) {
-            say(p, "admin.kit-unknown", "kit", name);
+            say(p, "admin.kit-unknown", "kit", what.equals("nombre") ? rest[0] : typed);
             return;
         }
         switch (what) {
             case "borrar" -> {
+                say(p, "admin.kit-deleted", "kit", kit.id());
                 kits.remove(kit);
-                say(p, "admin.kit-deleted", "kit", kit.name());
             }
+            case "nombre" -> rename(p, kit, String.join(" ", Arrays.copyOfRange(rest, words, rest.length)));
             case "icono" -> {
-                Material icon = icon(p, extra);
-                if (icon == null) {
-                    say(p, "admin.icon-bad");
+                ItemStack hand = p.getInventory().getItemInMainHand();
+                if (hand.isEmpty()) {
+                    say(p, "admin.icon-empty");
                 } else {
-                    kits.put(new Kit(kit.name(), icon, kit.items()));
-                    say(p, "admin.kit-icon", "kit", kit.name());
+                    kits.put(new Kit(kit.id(), kit.name(), Icons.clean(hand), kit.items()));
+                    say(p, "admin.kit-icon", "kit", kit.id());
                 }
             }
             default -> {
@@ -107,32 +115,73 @@ public final class AdminCommand {
                     say(p, "admin.kit-load-full");
                 } else {
                     p.getInventory().setContents(Items.copy(kit.items()));
-                    say(p, "admin.kit-loaded", "kit", kit.name());
+                    say(p, "admin.kit-loaded", "kit", kit.id());
                 }
             }
         }
     }
 
-    private void saveKit(Player p, String name, String extra, Kit old) {
-        p.closeInventory();
-        ItemStack[] items = Items.copy(p.getInventory().getContents());
-        if (!name.matches(NAME)) {
-            say(p, "admin.name-bad");
-        } else if (Items.present(items).isEmpty()) {
-            say(p, "admin.kit-empty");
-        } else if (old == null && kits.all().size() >= Kits.MAX) {
-            say(p, "admin.kit-max", "max", String.valueOf(Kits.MAX));
-        } else {
-            Material icon = extra != null ? icon(p, extra) : old != null ? old.icon() : icon(p, null);
-            kits.put(new Kit(old == null ? name : old.name(), icon == null ? Material.IRON_SWORD : icon, items));
-            say(p, "admin.kit-saved", "kit", name);
+    /**
+     * Cuantas palabras del principio nombran un kit. Manda el identificador, que es una sola y lo que sugiere el
+     * tabulador. Si no lo es, el nombre visible mas largo que encaje.
+     */
+    private int kitWords(String[] rest) {
+        if (kits.get(rest[0]) != null) {
+            return 1;
+        }
+        for (int n = rest.length; n > 0; n--) {
+            if (kits.find(String.join(" ", Arrays.copyOf(rest, n))) != null) {
+                return n;
+            }
+        }
+        return 0;
+    }
+
+    /** Si el nombre se puede usar para {@code kit} (null si es nuevo). Si no, se le dice. */
+    private boolean nameOk(Player p, String name, Kit kit) {
+        if (KitNames.blank(name)) {
+            say(p, "admin.kit-name-blank");
+            return false;
+        }
+        Kit same = kits.find(KitNames.plain(name));
+        if (same != null && (kit == null || !same.id().equals(kit.id()))) {
+            say(p, "admin.kit-name-taken", "kit", same.id());
+            return false;
+        }
+        return true;
+    }
+
+    private void rename(Player p, Kit kit, String name) {
+        if (nameOk(p, name, kit)) {
+            kits.put(new Kit(kit.id(), name, kit.icon(), kit.items()));
+            say(p, "admin.kit-renamed", "kit", kit.id());
         }
     }
 
-    /** El material escrito o, si no se escribe ninguno, el de lo que lleva en la mano. */
-    private static Material icon(Player p, String name) {
-        Material m = name == null ? p.getInventory().getItemInMainHand().getType() : Material.matchMaterial(name);
-        return m == null || m.isAir() || !m.isItem() ? null : m;
+    private void saveKit(Player p, String typed) {
+        p.closeInventory();
+        ItemStack[] items = Items.copy(p.getInventory().getContents());
+        Kit old = kits.find(typed);
+        String id = old == null ? KitNames.id(typed) : old.id();
+        if (Items.present(items).isEmpty()) {
+            say(p, "admin.kit-empty");
+        } else if (old != null) {
+            // Escrito sin colores, conserva los que tenia.
+            boolean keep = KitNames.bare(typed);
+            if (keep || nameOk(p, typed, old)) {
+                kits.put(new Kit(id, keep ? old.name() : typed, old.icon(), items));
+                say(p, "admin.kit-saved", "kit", id);
+            }
+        } else if (nameOk(p, typed, null)) {
+            if (id.isEmpty()) {
+                say(p, "admin.kit-name-letters");
+            } else if (kits.all().size() >= Kits.MAX) {
+                say(p, "admin.kit-max", "max", String.valueOf(Kits.MAX));
+            } else {
+                kits.put(new Kit(id, typed, Icons.choose(p.getInventory().getItemInMainHand(), items), items));
+                say(p, "admin.kit-new", "kit", id, "id", id);
+            }
+        }
     }
 
     // arenas
@@ -245,7 +294,7 @@ public final class AdminCommand {
             out.addAll(kit ? KIT : ARENA);
         } else if (args.length == 2) {
             if (kit) {
-                kits.all().forEach(k -> out.add(k.name()));
+                kits.all().forEach(k -> out.add(k.id()));
             } else {
                 arenas.all().forEach(a -> out.add(a.name()));
             }

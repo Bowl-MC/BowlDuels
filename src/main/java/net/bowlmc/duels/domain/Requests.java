@@ -1,6 +1,8 @@
 package net.bowlmc.duels.domain;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,6 +25,12 @@ public final class Requests<T> {
     public Optional<T> get(UUID from, UUID to, long now) {
         Pending<T> p = pending.get(new Key(from, to));
         return p == null || p.until <= now ? Optional.empty() : Optional.of(p.value);
+    }
+
+    /** Quienes le han retado, por orden de llegada. */
+    public List<UUID> to(UUID player, long now) {
+        return pending.entrySet().stream().filter(x -> x.getKey().to.equals(player) && x.getValue().until > now)
+                .sorted(Comparator.comparingLong(x -> x.getValue().until)).map(x -> x.getKey().from).toList();
     }
 
     /** Gasta el reto. */

@@ -84,6 +84,18 @@ class DuelStoreTest {
     }
 
     @Test
+    void winsAndLossesComeFromTheHistory() {
+        assertThat(store.score(A)).isEqualTo(new Score(0, 0));
+        started();
+        assertThat(store.score(A)).isEqualTo(new Score(0, 0));
+        store.finish(outcome(A, Map.of(), List.of(), List.of(), false));
+        store.create(new DuelRow(50, B, "Beto", A, "Ana", "clasic", 0, 0), List.of());
+        store.finish(new Outcome(50, null, "limit", Map.of(), List.of(), List.of(), false));
+        assertThat(store.score(A)).isEqualTo(new Score(1, 0));
+        assertThat(store.score(B)).isEqualTo(new Score(0, 1));
+    }
+
+    @Test
     void finishingAgainDoesNotRepeatThePrizes() {
         started();
         store.finish(outcome(A, Map.of(), List.of(new Prize(20, 10, A, new byte[] {5})), List.of(), false));
