@@ -12,7 +12,8 @@ muertes.
 ## Cómo se pregunta
 
 `net.bowlmc:bowlduels-api:0.1.0`, `compileOnly`, publicado en mavenLocal con `./gradlew publishToMavenLocal`. En
-`plugin.yml`, `softdepend: [BowlDuels]`.
+`plugin.yml`, `softdepend: [BowlDuels]`, **menos en BowlClans**: ahí haría que BowlDuels cargara antes y dos del mismo clan
+no podrían pelear en un duelo. BowlClans encuentra la api sin declararla.
 
 ```java
 var duels = Bukkit.getServicesManager().load(BowlDuelsApi.class);   // null si no está
@@ -21,7 +22,10 @@ boolean skip = duels != null && duels.inDuel(victim.getUniqueId());
 
 El servicio se pide cuando hace falta, no al arrancar: BowlDuels carga después que BowlClans.
 
-## Qué cambiar en cada uno
+## Qué cambia en cada uno
+
+Hecho el 31 de diciembre de 2026: BowlSeasons `883f315` y BowlClans `7961a61`. Usan `isArena` y no `inDuel`, y olvidan los
+golpes de antes al entrar y al salir.
 
 **BowlClans**
 
