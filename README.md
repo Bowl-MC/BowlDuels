@@ -12,10 +12,12 @@ que se construyen y se limpian solas.
 
 | Comando | Qué hace |
 |---|---|
+| `/duel` | Abrir el menú: a quién retar, retos recibidos y premios |
 | `/duel <jugador>` | Abre el menú para retarlo. Si él ya te había retado, enseña su reto |
 | `/duel aceptar <jugador>` / `rechazar` | Ver las condiciones y aceptar, o decir que no |
 | `/duel rendirse` | Perder el duelo, salir de la cola o dejar la apuesta |
 | `/duel premios` | Recoger lo que no te cupo |
+| `/duel ayuda` | Ver los comandos |
 
 ### Apuestas
 
@@ -34,8 +36,11 @@ como el de `/trade`:
 
 | Comando | Qué hace |
 |---|---|
-| `/duel kit guardar <nombre> [icono]` | Guarda lo que llevas encima. El icono es lo que tienes en la mano |
-| `/duel kit icono`, `cargar`, `borrar`, `lista` | `cargar` te pone el kit para cambiarlo y volver a guardarlo |
+| `/duel kit guardar <nombre>` | Guarda lo que llevas encima. Vale cualquier nombre, con espacios y colores. Si el kit ya existe cambia lo que trae; escrito sin colores, conserva los que tenía |
+| `/duel kit nombre <kit> <nombre>` | Cambia solo cómo se ve |
+| `/duel kit icono <kit>` | El icono pasa a ser lo que llevas en la mano, con su textura |
+| `/duel kit cargar <kit>` | Te pone el kit para cambiarlo y volver a guardarlo (con el inventario vacío) |
+| `/duel kit borrar <kit>`, `/duel kit lista` | Borrar uno y ver todos |
 | `/duel arena crear-todas` | Construye dos arenas de cada tema de la configuración |
 | `/duel arena crear <nombre> <tema>` | Construye una |
 | `/duel arena editar <nombre>` | La cierra y te lleva. Se retoca a mano (en creativo) |
@@ -44,6 +49,16 @@ como el de `/trade`:
 | `/duel salida` | A dónde va quien no tiene sitio al que volver. Conviene ponerla en el spawn |
 | `/duel anular <jugador>` | Para un duelo sin ganador y devuelve lo apostado |
 | `/duel recargar` | Vuelve a leer `config.yml` y los textos |
+
+### Nombres e iconos de los kits
+
+- El nombre se ve tal como se escribe, sin pasarlo a small caps. Colores: `&c`, `&#FF5555` o MiniMessage
+  (`<gradient:#FF5F6D:#FFC371>Clasic</gradient>`). Solo da formato: clic, hover y demás se quitan.
+- Las órdenes usan su identificador, que sale del nombre sin colores (`Clasic Nivel 19` es `clasic_nivel_19`) y es lo que
+  sugiere el tabulador. También entienden el nombre que se ve.
+- Un kit nuevo toma como icono lo que tienes en la mano o, con la mano vacía, su primera arma.
+- En `kits.yml`, cada kit tiene `name` (el texto escrito), `icon-item` (el objeto, en base64), `icon` (solo el material, para
+  las versiones de antes) e `items`. Los archivos sin `name` ni `icon-item` se leen igual.
 
 | Permiso | Quién | Para |
 |---|---|---|
@@ -65,7 +80,7 @@ como el de `/trade`:
 Al arrancar cambia `duels.db` a la versión 2. La anterior ya no la abre, así que **copia antes `duels.db`** (con el
 servidor parado, o junto a `duels.db-wal`) por si hay que volver atrás. A `config.yml` se le añaden solas las claves nuevas.
 Los textos nuevos salen del jar, pero los que ya estén en `messages_es.yml` del servidor se respetan: para ver los
-retocados, quita ese archivo si no lo has cambiado.
+retocados, quita ese archivo si no lo has cambiado (se vuelve a crear solo).
 
 ## Quitarlo o volver atrás
 

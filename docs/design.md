@@ -5,8 +5,9 @@ hace. **[decisión]** marca lo que he elegido yo y se puede cambiar.
 
 ## Qué ve el jugador
 
-1. `/duel <nick>` abre un menú: elige un kit o "inventario propio", si hay apuesta o no, y reta.
-2. El otro recibe el reto con dos botones. Al aceptar ve un menú con las condiciones y confirma.
+1. `/duel` abre el menú principal: las cabezas de quienes pueden pelear ahora, los retos recibidos y los premios. Con
+   `/duel <nick>` se va directo a preparar el reto: con qué se juega, si hay apuesta o no, y retar.
+2. El otro recibe el reto con dos botones en el chat, y también lo ve en su menú. Al abrirlo ve las condiciones y acepta.
 3. Con apuesta se abre a los dos el menú para decidirla. Sin ella, o cuando los dos la aceptan, aparecen en los extremos de
    una arena. Sin apuesta, si no hay arena libre esperan en cola.
 4. Cuenta atrás, pelea y vuelta al sitio exacto donde estaba cada uno, con todo como lo tenía.
@@ -115,7 +116,36 @@ dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
 
 ## Kits
 
-`/duel kit guardar <nombre>` guarda lo que llevas, con icono propio. Son copias: un kit no se gasta.
+`/duel kit guardar <nombre>` guarda lo que llevas. Son copias: un kit no se gasta.
+
+- **Identificador y nombre van aparte.** El identificador va a la base de datos, a `duels.log` y a las órdenes, y no cambia.
+  El nombre es libre y sin límite de letras. Solo se rechaza el que se queda en nada sin los colores.
+- Los nombres se juntan con los textos del plugin, así que `<kit>` sale con sus colores en cualquier mensaje o menú. Van
+  entre `<cmd>` para que no pasen a small caps, y con las etiquetas cerradas para no teñir lo que venga detrás.
+- **[decisión]** Al cambiar un nombre, si la primera palabra es un identificador, ese es el kit. Si no, el nombre visible más
+  largo que encaje. Dos kits no pueden leerse igual.
+- El icono es una copia del objeto con su aspecto (modelo, cara) y sin nombre, descripción, encantamientos ni datos ocultos,
+  para que ningún otro plugin lo confunda con el de verdad.
+- **[decisión]** Caben 20 kits: con el inventario propio son 21, tres filas de siete.
+
+## Menús
+
+Todos con el mismo aspecto (`WarmMenu`): cristales marrones, naranjas y amarillos con una onda que sale del centro, como
+en `/token`. Lo elegido va rodeado de verde, porque el brillo no se ve en las cabezas ni en algunas texturas. Nada depende
+del clic derecho: es un atajo de un botón que también está.
+
+| Menú | Huecos |
+|---|---|
+| Principal (6 filas) | 4 tú, con tus victorias y derrotas. Filas 2 a 4: a quién retar, 21 por página. Fila 5: retos recibidos, sobre verde. 45 y 53 páginas, 47 cómo funciona, 49 premios, 51 cerrar |
+| Preparar (6 filas) | 0 volver. 3, 4 y 5 las dos cabezas. 18 paso 1 y, en las filas 2 a 4, los kits centrados con el inventario propio al final. 26 ver qué trae. 36 paso 2, 39 sin apuesta, 41 con apuesta. 45 paso 3, 49 retar |
+| Contestar (5 filas) | 3, 4 y 5 las dos cabezas. 20 aceptar, 22 con qué se juega, 24 rechazar, 40 ver qué trae |
+| Confirmar inventario propio (3 filas) | 11 sí, 13 qué te juegas, 15 no |
+| Premios (6 filas) | 4 cuántos. Filas 2 a 5: los objetos, 28 por página. 45 volver, 47 y 51 páginas, 49 recoger todo |
+| Apuesta (6 filas) | Cuatro columnas a cada lado y la del centro con la onda, que pasa a verde en la cuenta atrás. 45 aceptar, 46 coins, 47 tu cabeza, 48 cancelar, 50 cómo funciona, 51 a 53 lo del rival |
+
+- La lista solo enseña a quien puede pelear en ese momento. Si deja de poder con el menú abierto, el clic avisa y lo pone
+  al día.
+- Las victorias y derrotas salen de `duels`, que no se borra nunca. Se leen en el hilo de datos con el menú ya abierto.
 
 ## Datos y hilos
 
