@@ -95,6 +95,7 @@ dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
 ## Combate y gente de fuera
 
 - No se reta, acepta ni empieza en combate: lo que diga PvPManager o un golpe entre jugadores reciente.
+- En la cuenta atrás se puede ordenar el inventario (con el kit ya puesto), pero no tirar, usar ni comer nada.
 - PvPManager no marca combate dentro del duelo (se cancela su aviso). Si no, mataría al que se desconecta y soltaría
   sus cosas.
 - El fuego amigo de los clanes no se aplica entre los dos del duelo. Solo se deshace lo cancelado hasta la prioridad
