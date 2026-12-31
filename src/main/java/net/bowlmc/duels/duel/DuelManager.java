@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.bowlmc.duels.arena.Arena;
 import net.bowlmc.duels.arena.Arenas;
@@ -370,6 +371,18 @@ public final class DuelManager {
                 cancel(d, null, Map.of());
                 return true;
             }
+            List<List<Prize>> stored = new ArrayList<>();
+            try {
+                for (Table.Side s : List.of(t.side(0), t.side(1))) {
+                    stored.add(prizes.prepare(d.id, s.id(), s.offer().lines().stream()
+                            .map(l -> l.item().asQuantity(l.amount())).toList()));
+                }
+            } catch (RuntimeException e) {
+                // Lo que no se puede guardar no se puede apostar.
+                logger.log(Level.SEVERE, "No se puede guardar un objeto apostado en el duelo " + d.id, e);
+                cancel(d, "cancel.error", Map.of());
+                return true;
+            }
             Arena a = arenas.reserve();
             if (a == null) {
                 return false;
@@ -381,8 +394,7 @@ public final class DuelManager {
                 Side s = d.sides[i];
                 s.coins = t.side(i).offer().coins();
                 s.stake = t.side(i).offer().lines();
-                s.stored = prizes.prepare(d.id, s.id, s.stake.stream().map(l -> l.item().asQuantity(l.amount()))
-                        .toList());
+                s.stored = stored.get(i);
                 // Desde aqui no puede tocar nada hasta que este en la arena.
                 locks.lock(s.id);
             }
