@@ -8,10 +8,8 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.bowlmc.duels.domain.Movement;
 import net.bowlmc.kit.data.Database;
@@ -71,11 +69,10 @@ public final class DuelStore {
         });
     }
 
-    /** Guarda como estaban los dos antes de tocarlos y apunta que la arena se va a usar. */
+    /** Guarda como estaban los dos antes de tocarlos. */
     public void begin(long duel, String arena, Map<UUID, byte[]> pre) {
         transaction(c -> {
             update(c, "UPDATE duels SET arena=? WHERE id=?", arena, duel);
-            update(c, "INSERT OR IGNORE INTO dirty_arenas(name) VALUES(?)", arena);
             for (var e : pre.entrySet()) {
                 update(c, "INSERT OR REPLACE INTO states(duel, player, pre) VALUES(?,?,?)", duel, e.getKey(),
                         e.getValue());
@@ -151,13 +148,7 @@ public final class DuelStore {
                     states.put(UUID.fromString(rs.getString(1)), rs.getLong(2));
                 }
             }
-            Set<String> dirty = new HashSet<>();
-            try (ResultSet rs = s.executeQuery("SELECT name FROM dirty_arenas")) {
-                while (rs.next()) {
-                    dirty.add(rs.getString(1));
-                }
-            }
-            return new Unfinished(last, duels, movements, states, dirty);
+            return new Unfinished(last, duels, movements, states);
         } catch (SQLException e) {
             throw new IllegalStateException(e);
         }
@@ -233,12 +224,6 @@ public final class DuelStore {
                 update(c, "DELETE FROM prizes WHERE id=?", id);
             }
         });
-    }
-
-    // arenas
-
-    public void clean(String arena) {
-        transaction(c -> update(c, "DELETE FROM dirty_arenas WHERE name=?", arena));
     }
 
     /** Borra los inventarios guardados de duelos viejos ya devueltos. El resto del historial ocupa poco y se queda. */

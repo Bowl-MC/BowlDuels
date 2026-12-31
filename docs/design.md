@@ -79,7 +79,8 @@ dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
   configuración, para jugar desde el primer día. Miguel las retoca o las rehace: `editar`, construir y `guardar`.
 - `guardar` hace una plantilla (`.nbt` normal de Minecraft). Al acabar cada duelo se compara bloque a bloque con ella y
   se corrige lo que cambió, repartido en ticks. Arregla fuego, agua y explosiones sin seguir cada evento.
-- La arena se apunta como sucia antes de usarla y se quita al terminar de limpiar. Al arrancar se limpian las sucias.
+- Al arrancar se repasan todas con su plantilla antes de abrirlas (menos de 3 s para 10 arenas, repartido en ticks). Así
+  da igual en qué momento se cayera el servidor o qué chunks llegó a guardar.
 
 ## Kits
 

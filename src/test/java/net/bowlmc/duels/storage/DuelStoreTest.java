@@ -52,13 +52,12 @@ class DuelStoreTest {
     }
 
     @Test
-    void aDuelCutHalfwayIsFoundWithItsCoinsStatesAndArena() {
+    void aDuelCutHalfwayIsFoundWithItsCoinsAndStates() {
         started();
         Unfinished u = store.unfinished();
         assertThat(u.duels()).containsExactly(10L);
         assertThat(u.movements()).containsExactly(charge(11, A), charge(12, B));
         assertThat(u.states()).containsOnly(Map.entry(A, 10L), Map.entry(B, 10L));
-        assertThat(u.dirtyArenas()).containsExactly("nieve1");
         assertThat(u.lastId()).isEqualTo(12);
         assertThat(store.state(10, A)).isEqualTo(PRE_A);
     }
@@ -141,12 +140,5 @@ class DuelStoreTest {
         store.purge(System.currentTimeMillis() + 1000);
         assertThat(store.state(10, A)).isNull();
         assertThat(store.state(10, B)).isEqualTo(PRE_B);
-    }
-
-    @Test
-    void aCleanArenaIsForgotten() {
-        started();
-        store.clean("nieve1");
-        assertThat(store.unfinished().dirtyArenas()).isEmpty();
     }
 }

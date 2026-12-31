@@ -39,7 +39,4 @@ CREATE TABLE prizes (
     player TEXT NOT NULL,
     item BLOB NOT NULL
 );
-CREATE INDEX prizes_player ON prizes (player);
-CREATE TABLE dirty_arenas (
-    name TEXT PRIMARY KEY
-)
+CREATE INDEX prizes_player ON prizes (player)
