@@ -1,0 +1,25 @@
+name: BowlDuels
+main: net.bowlmc.duels.BowlDuelsPlugin
+version: '${version}'
+api-version: '1.21'
+description: Duelos con arenas, kits y apuestas
+author: Bowl
+softdepend: [Vault, Essentials, PvPManager, BowlClans, WorldGuard]
+commands:
+  duel:
+    description: Retar a otro jugador
+    usage: /<command> <jugador>
+    aliases: [duelo]
+    permission: bowlduels.use
+permissions:
+  bowlduels.use:
+    description: Retar y aceptar duelos
+    default: true
+  bowlduels.admin:
+    description: Kits, arenas, anular duelos y recargar
+    default: op
+    children:
+      bowlduels.arena: true
+  bowlduels.arena:
+    description: Entrar al mundo de las arenas sin estar en un duelo
+    default: op
