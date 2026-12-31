@@ -1,7 +1,7 @@
 # BowlDuels
 
-Duelos 1 contra 1 para Paper 1.21.4 (Java 21), con kit o con el inventario propio, apuestas en coins y arenas que se
-construyen y se limpian solas.
+Duelos 1 contra 1 para Paper 1.21.4 (Java 21), con kit o con el inventario propio, apuestas de objetos y coins, y arenas
+que se construyen y se limpian solas.
 
 > **Guía del plugin:** https://claude.ai/artifact/8WosHG2K1mcqKyb96rodTn (artefacto privado de BowlMC)
 
@@ -14,8 +14,21 @@ construyen y se limpian solas.
 |---|---|
 | `/duel <jugador>` | Abre el menú para retarlo. Si él ya te había retado, enseña su reto |
 | `/duel aceptar <jugador>` / `rechazar` | Ver las condiciones y aceptar, o decir que no |
-| `/duel rendirse` | Perder el duelo, o salir de la cola |
+| `/duel rendirse` | Perder el duelo, salir de la cola o dejar la apuesta |
 | `/duel premios` | Recoger lo que no te cupo |
+
+### Apuestas
+
+En el menú del reto se elige si el duelo lleva apuesta. Si la lleva, al aceptar se abre a los dos un menú partido en dos,
+como el de `/trade`:
+
+- Cada uno pulsa objetos de su inventario (clic derecho, de uno en uno) y escribe sus coins en el chat. Caben 20 huecos
+  por lado, y se puede no poner nada si el otro pone algo.
+- Cualquier cambio quita los "listo" de los dos y bloquea el botón unos segundos.
+- Con los dos listos hay una cuenta atrás. Al acabar se retira todo y empieza el duelo. Si no hay arena libre, no se
+  mueve nada y el menú sigue abierto.
+- Quien gana se lo lleva todo. Si no gana nadie, cada uno recupera lo suyo. Lo que no quepa va a `/duel premios`.
+- Cerrar el menú, desconectarse, entrar en combate o irse a un mundo cerrado lo cancela sin mover nada.
 
 ## Admin
 
@@ -29,7 +42,7 @@ construyen y se limpian solas.
 | `/duel arena guardar <nombre>` | La guarda como está y la abre |
 | `/duel arena salida1` y `salida2 <nombre>` | Donde aparece cada jugador: donde estás tú |
 | `/duel salida` | A dónde va quien no tiene sitio al que volver. Conviene ponerla en el spawn |
-| `/duel anular <jugador>` | Para un duelo sin ganador y devuelve las coins |
+| `/duel anular <jugador>` | Para un duelo sin ganador y devuelve lo apostado |
 | `/duel recargar` | Vuelve a leer `config.yml` y los textos |
 
 | Permiso | Quién | Para |
@@ -40,12 +53,19 @@ construyen y se limpian solas.
 
 ## Instalar
 
-1. El servidor necesita Vault y un plugin de economía para las apuestas, y la licencia en `plugins/licencia.key`.
+1. El servidor necesita Vault y un plugin de economía para apostar coins (los objetos no lo necesitan), y la licencia en `plugins/licencia.key`.
 2. Copiar `BowlDuels-<versión>-obf.jar` a `plugins` y **reiniciar** (no `/reload`). Crea el mundo `duels`.
 3. En `plugins/BowlDuels/config.yml`, `small-caps: true` si el servidor escribe así. `/duel recargar`.
 4. En el spawn, `/duel salida`. Después `/duel arena crear-todas` (unos 20 segundos).
 5. Ponerse cada kit y `/duel kit guardar <nombre>`.
 6. Si hay lista de comandos permitidos, añadir `duel` y `duelo`.
+
+## Actualizar desde una versión sin apuestas de objetos
+
+Al arrancar cambia `duels.db` a la versión 2. La anterior ya no la abre, así que **copia antes `duels.db`** (con el
+servidor parado, o junto a `duels.db-wal`) por si hay que volver atrás. A `config.yml` se le añaden solas las claves nuevas.
+Los textos nuevos salen del jar, pero los que ya estén en `messages_es.yml` del servidor se respetan: para ver los
+retocados, quita ese archivo si no lo has cambiado.
 
 ## Quitarlo o volver atrás
 
@@ -58,7 +78,7 @@ construyen y se limpian solas.
 ## Datos
 
 `plugins/BowlDuels`: `config.yml`, textos, `kits.yml`, `arenas.yml`, `arenas/*.nbt`, `duels.log` (una línea por duelo,
-para reclamaciones) y `duels.db`.
+con lo que apostó cada uno, y otra al empezar si hay apuesta, para reclamaciones) y `duels.db`.
 
 **No borres `duels.db` ni lo cambies por una copia vieja con el servidor en marcha.** Si restauras una copia del
 servidor, restaura juntos `duels.db`, los datos de jugadores (`world/playerdata`) y los de la economía: son los tres

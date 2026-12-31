@@ -27,10 +27,16 @@ duel:
   allowed-commands: [msg, tell, w, r, reply]
 
 bets:
-  # Apostar coins. Hace falta Vault y un plugin de economia.
+  # Apostar objetos y coins. Los dos ponen lo que quieran en un menu y quien gana se lo lleva todo. Para las coins hace
+  # falta Vault y un plugin de economia. Los objetos que caben son los de media ventana: 20 huecos cada uno.
   enabled: true
+  # Coins que puede poner cada uno, si pone alguna.
   min: 1
   max: 1000000000000
+  # Cuando alguien cambia su apuesta, segundos en los que ninguno puede aceptar (evita el cambiazo).
+  lock-seconds: 3
+  # Segundos desde que los dos aceptan hasta que se retira lo apostado y empieza el duelo.
+  countdown-seconds: 5
 
 own-inventory:
   # Jugar con el inventario propio: quien gana se queda con lo que lleva el otro.

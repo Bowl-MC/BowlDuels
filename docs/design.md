@@ -5,9 +5,10 @@ hace. **[decisión]** marca lo que he elegido yo y se puede cambiar.
 
 ## Qué ve el jugador
 
-1. `/duel <nick>` abre un menú: elige un kit o "inventario propio", pone la apuesta en coins si quiere y reta.
+1. `/duel <nick>` abre un menú: elige un kit o "inventario propio", si hay apuesta o no, y reta.
 2. El otro recibe el reto con dos botones. Al aceptar ve un menú con las condiciones y confirma.
-3. Se retienen las coins y, si hay arena libre, los dos aparecen en los extremos. Si no, esperan en cola.
+3. Con apuesta se abre a los dos el menú para decidirla. Sin ella, o cuando los dos la aceptan, aparecen en los extremos de
+   una arena. Sin apuesta, si no hay arena libre esperan en cola.
 4. Cuenta atrás, pelea y vuelta al sitio exacto donde estaba cada uno, con todo como lo tenía.
 
 | Modo | Con qué se pelea | Qué pasa al acabar |
@@ -15,7 +16,7 @@ hace. **[decisión]** marca lo que he elegido yo y se puede cambiar.
 | Kit | copia del kit que guardó un admin | cada uno recupera lo suyo |
 | Inventario propio | lo que lleva puesto | quien gana se queda con lo del otro. Se avisa y confirman los dos |
 
-En los dos modos se puede apostar coins. Desconectarse, ser expulsado o baneado es perder.
+En los dos modos se pueden apostar objetos y coins. Desconectarse, ser expulsado o baneado es perder.
 
 ## La idea que sostiene todo: nadie muere
 
@@ -42,6 +43,32 @@ tres se guardan en momentos distintos, así que un corte puede dejarlos descuadr
    `/duel premios`. Los objetos del kit llevan una marca oculta para distinguirlos.
 5. Durante los milisegundos en que se guarda, el jugador no puede moverse ni tocar nada.
 
+### Objetos apostados
+
+Sección aparte porque salen del inventario **antes** de que empiece el duelo y no vuelven con él.
+
+1. Mientras se decide, el menú solo enseña copias. No hay nada que devolver si se cancela.
+2. Al acabar la cuenta atrás se comprueban saldo y arena, se reserva la arena, los dos quedan quietos y se retienen las
+   coins.
+3. En **una sola escritura** van el estado previo de los dos, ya **sin** lo apostado, y lo apostado aparte (tabla
+   `stakes`, en `HELD`). En el inventario de verdad sigue estando.
+4. Con eso escrito, en un mismo tick se vuelve a comprobar que lo llevan todo y se retira. Si falta algo, nadie pierde
+   nada y consta como `VOID`.
+5. Al acabar, la misma escritura que guarda el resultado pone lo apostado en los premios de quien gana (o de cada dueño)
+   y lo marca `GIVEN`. Después se entrega desde los premios, que ya saben no salir dos veces.
+
+| Se cae el servidor | Qué recibe cada uno |
+|---|---|
+| Decidiendo, o antes de la escritura del paso 3 | no ha pasado nada: los objetos siguen en su `.dat` |
+| Entre el paso 3 y el final | el estado sin lo apostado, y lo apostado en `/duel premios` |
+| Después del final | el resultado. Lo de quien gana sigue en `/duel premios` si su `.dat` no llegó a guardarse |
+
+**[decisión]** La escritura va antes de tocar el inventario, y no al revés: si se quitara primero y el servidor se cayera
+antes de escribir, un autoguardado en medio perdería los objetos.
+
+Si no se puede apuntar que un duelo no llegó a empezar, se insiste cada 30 segundos: si constara como cortado, al arrancar
+se devolvería una apuesta que nunca salió del inventario.
+
 ### Coins
 
 Cada movimiento es una línea en un libro: `QUEUED`, `TRYING` (con el saldo que había) y `DONE`. Al arrancar tras
@@ -50,14 +77,17 @@ dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
 
 ## Fases
 
-`ESPERA` (coins retenidas, cola) > `ENTRADA` (se guarda el estado) > `CUENTA` > `PELEA` > `FINAL` (3 s) > cerrado.
+`APUESTA` (solo si la hay) > `ESPERA` (coins retenidas, cola) > `ENTRADA` (se guarda el estado) > `CUENTA` > `PELEA` > `FINAL` (3 s) > cerrado.
 
 - **[decisión]** Si los dos se desconectan con menos de medio segundo de diferencia, es una caída de la red: se anula.
-- **[decisión]** Límite de 10 minutos. Si nadie gana, empate: las coins vuelven y, con inventario propio, cada uno se
+- **[decisión]** Límite de 10 minutos. Si nadie gana, empate: lo apostado vuelve y, con inventario propio, cada uno se
   queda con lo que le quede. No se rebobina, porque así un vale o una nota de coins gastados en la arena volverían.
 - **[decisión]** Tras una caída del servidor sí se rebobina, también con inventario propio.
 - **[decisión]** Con inventario propio, si a alguien le falta algo que llevaba al confirmar, no empieza.
 - **[decisión]** En la cola, si a uno le toca y está en combate o muerto, pasa el siguiente y él espera.
+- **[decisión]** Un duelo con apuesta no entra en la cola: si no hay arena, el menú sigue abierto y se acepta otra vez.
+  Así nadie se queda con sus cosas retenidas esperando.
+- **[decisión]** Uno puede no poner nada, pero no los dos: para eso está el duelo sin apuesta.
 - Todos empiezan con la vida y la comida llenas y sin efectos. Al volver recuperan la vida, comida, efectos y
   experiencia de antes: un duelo no cura ni gasta.
 
@@ -97,8 +127,9 @@ dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
 
 | Paquete | Qué |
 |---|---|
-| `domain` | reglas puras, con pruebas: coins, libro, región, plano de arena, objetos ajenos, cola, retos |
+| `domain` | reglas puras, con pruebas: coins, libro, región, plano de arena, objetos ajenos, retos, lo ofrecido y los "listo" |
 | `storage` | la base de datos |
+| `bet` | el menú de la apuesta. No mueve nada: le pide al duelo que empiece |
 | `player` | guardar y devolver el estado de un jugador, premios |
 | `arena` | mundo, plantillas, construcción y limpieza |
 | `duel` | el duelo de principio a fin |
