@@ -81,8 +81,10 @@ end:
     title: "<gradient:#FFD700:#FFA500><bold>¡Victoria!"
     subtitle: "<gray>Has ganado a <white><player>"
   won-chat: "<green>Has ganado el duelo contra <white><player></white>."
-  won-bet: "<gold>Te llevas toda la apuesta: <white><pot></white>. Lo que no te quepa estará en <white><cmd>/duel premios</cmd></white>"
-  won-items: "<yellow>Te quedas con todo lo que llevaba. Lo que no te quepa estará en <white><cmd>/duel premios</cmd></white>"
+  won-bet: "<gold>Te llevas toda la apuesta: <white><pot>"
+  took-all: "<green>Te llevas sus <white><count></white> objetos y te ha cabido todo."
+  took-some: "<green>Te llevas sus <white><count></white> objetos, pero no te ha cabido todo."
+  took-nothing: "<gray><player> no llevaba nada encima."
   lost:
     title: "<red><bold>Derrota"
     subtitle: "<gray>Ha ganado <white><player>"
@@ -102,7 +104,7 @@ prizes:
   waiting: "<yellow>Tienes <white><count></white> objetos por recoger."
   open: "<green><bold>[Recoger]</bold>"
   open-hover: "<gray>Abrir tus premios"
-  none: "<gray>No tienes nada por recoger."
+  nothing: "<gray>No tienes nada por recoger: todo lo que ganaste te cupo en el inventario."
   full: "<red>No tienes sitio en el inventario."
 menu:
   title:

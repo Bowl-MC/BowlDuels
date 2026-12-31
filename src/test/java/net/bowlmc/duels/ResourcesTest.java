@@ -73,9 +73,9 @@ class ResourcesTest {
             wanted.add("end.reason-" + why);
         }
         for (String side : Set.of("won", "lost")) {
-            wanted.addAll(Set.of("end." + side + "-chat", "end." + side + "-bet", "end." + side + "-items"));
+            wanted.addAll(Set.of("end." + side + "-chat", "end." + side + "-bet"));
         }
-        wanted.add("end.draw-bet");
+        wanted.addAll(Set.of("end.draw-bet", "end.lost-items"));
         wanted.addAll(Set.of("menu.back", "menu.back-lore", "menu.mine-lore", "menu.fun-lore", "menu.stake-lore"));
         for (String what : Set.of("weapons", "armor", "totems", "apples")) {
             wanted.add("menu.has-" + what);

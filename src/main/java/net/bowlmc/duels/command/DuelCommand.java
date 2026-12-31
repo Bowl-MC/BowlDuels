@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import net.bowlmc.duels.domain.Shortcuts;
 import net.bowlmc.duels.duel.DuelManager;
 import net.bowlmc.duels.gui.Screens;
 import net.bowlmc.kit.text.Messages;
@@ -39,7 +40,7 @@ public final class DuelCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        String sub = sub(sender, args);
         if (ADMIN_SUBS.contains(sub) && sender.hasPermission(ADMIN)) {
             admin(sender, sub, Arrays.copyOfRange(args, 1, args.length));
             return true;
@@ -68,6 +69,27 @@ public final class DuelCommand implements TabExecutor {
             help(p);
         }
         return true;
+    }
+
+    /**
+     * La orden escrita. Si es el principio de una inofensiva ("prem") y no hay nadie conectado que se llame asi, esa.
+     */
+    private static String sub(CommandSender sender, String[] args) {
+        String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (args.length != 1 || WITH_PLAYER.contains(typed) || ALONE.contains(typed)) {
+            return typed;
+        }
+        Player named = Bukkit.getPlayerExact(args[0]);
+        if (named != null && !(sender instanceof Player p && !p.canSee(named))) {
+            return typed;
+        }
+        List<String> commands = new ArrayList<>(WITH_PLAYER);
+        commands.addAll(ALONE);
+        if (sender.hasPermission(ADMIN)) {
+            commands.addAll(ADMIN_SUBS);
+        }
+        String guess = Shortcuts.guess(typed, commands);
+        return guess == null ? typed : guess;
     }
 
     private void withPlayer(Player p, String sub, String name) {

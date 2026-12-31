@@ -81,8 +81,10 @@ end:
     title: "<gradient:#FFD700:#FFA500><bold>Victory!"
     subtitle: "<gray>You beat <white><player>"
   won-chat: "<green>You won the duel against <white><player></white>."
-  won-bet: "<gold>You take the whole bet: <white><pot></white>. What does not fit waits in <white><cmd>/duel premios</cmd></white>"
-  won-items: "<yellow>Everything they carried is yours. What does not fit waits in <white><cmd>/duel premios</cmd></white>"
+  won-bet: "<gold>You take the whole bet: <white><pot>"
+  took-all: "<green>You take their <white><count></white> items and everything fit."
+  took-some: "<green>You take their <white><count></white> items, but not everything fit."
+  took-nothing: "<gray><player> was carrying nothing."
   lost:
     title: "<red><bold>Defeat"
     subtitle: "<gray><white><player></white> won"
@@ -102,7 +104,7 @@ prizes:
   waiting: "<yellow>You have <white><count></white> items to collect."
   open: "<green><bold>[Collect]</bold>"
   open-hover: "<gray>Open your prizes"
-  none: "<gray>You have nothing to collect."
+  nothing: "<gray>You have nothing to collect: everything you won fit in your inventory."
   full: "<red>Your inventory is full."
 menu:
   title:

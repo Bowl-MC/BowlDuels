@@ -56,4 +56,16 @@ class SlotsTest {
         assertThat(r.to(me, 100)).containsExactly(b);
         assertThat(r.to(b, 50)).isEmpty();
     }
+
+    @Test
+    void halfTypedCommandsAreUnderstoodOnlyIfHarmless() {
+        List<String> player = List.of("retar", "aceptar", "rechazar", "premios", "rendirse", "ayuda");
+        assertThat(Shortcuts.guess("prem", player)).isEqualTo("premios");
+        assertThat(Shortcuts.guess("PREMIO", player)).isEqualTo("premios");
+        assertThat(Shortcuts.guess("recoger", player)).isEqualTo("premios");
+        assertThat(Shortcuts.guess("ayu", player)).isEqualTo("ayuda");
+        for (String no : List.of("", "a", "re", "rend", "acep", "Beto", "premiosx")) {
+            assertThat(Shortcuts.guess(no, player)).as(no).isNull();
+        }
+    }
 }

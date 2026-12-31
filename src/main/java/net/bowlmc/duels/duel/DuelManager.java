@@ -848,7 +848,8 @@ public final class DuelManager {
             if (d.terms.bet() && (d.winner == i || s.coins > 0 || !s.stake.isEmpty())) {
                 messages.send(p, key + "-bet", args);
             }
-            if (d.winner >= 0 && d.own()) {
+            // A quien gana se le dice cuando ya lo tiene: entonces se sabe cuanto le ha cabido.
+            if (d.winner == 1 - i && d.own()) {
                 messages.send(p, key + "-items", args);
             }
             sound(p, d.winner == i ? "ui.toast.challenge_complete" : "block.beacon.deactivate", 1f);
@@ -917,6 +918,10 @@ public final class DuelManager {
             results[i] = s.pre.withItems(ItemStack.serializeItemsAsBytes(spoils.contents()[i]));
             bytes.put(s.id, results[i].write());
             leftovers.addAll(prizes.prepare(d.id, s.id, spoils.prizes().get(i)));
+            if (d.winner == i) {
+                s.gained = total(spoils.contents()[i]) + total(spoils.prizes().get(i).toArray(ItemStack[]::new))
+                        - total(now[i]);
+            }
         }
         commit(d, bytes, leftovers, () -> {
             for (int i = 0; i < 2; i++) {
@@ -962,8 +967,8 @@ public final class DuelManager {
             apply.run();
             prizes.show(leftovers);
             prizes.show(stakes);
-            for (Side s : d.sides) {
-                deliver(s, leftovers, stakes);
+            for (int i = 0; i < 2; i++) {
+                deliver(d.sides[i], d.sides[1 - i].name, leftovers, stakes);
             }
             close(d);
             escrow.run(d.payments, done -> { });
@@ -977,7 +982,11 @@ public final class DuelManager {
      * Le da lo apostado que le toca. Sale de sus premios, asi que se apunta en su archivo junto al inventario: si se
      * cae ahora, ni se pierde ni sale dos veces. Lo que no le quepa se queda en /duel premios.
      */
-    private void deliver(Side s, List<Prize> leftovers, List<Prize> stakes) {
+    private static int total(ItemStack... items) {
+        return Items.present(items).stream().mapToInt(ItemStack::getAmount).sum();
+    }
+
+    private void deliver(Side s, String rival, List<Prize> leftovers, List<Prize> stakes) {
         Player p = s.player();
         if (p == null) {
             return;
@@ -987,6 +996,10 @@ public final class DuelManager {
             if (x.player().equals(s.id) && (p.isDead() || !prizes.take(p, x.id()))) {
                 rest = true;
             }
+        }
+        if (s.gained >= 0) {
+            messages.send(p, s.gained == 0 ? "end.took-nothing" : rest ? "end.took-some" : "end.took-all",
+                    Map.of("player", rival, "count", String.valueOf(s.gained)));
         }
         if (rest) {
             prizeNotice(p, prizes.of(s.id).size());

@@ -19,6 +19,9 @@ que se construyen y se limpian solas.
 | `/duel premios` | Recoger lo que no te cupo |
 | `/duel ayuda` | Ver los comandos |
 
+Lo que se escribe a medias también vale si no hay duda y solo enseña algo: `/duel prem` y `/duel recoger` abren los premios.
+Si hay alguien conectado que se llama así, se le reta a él.
+
 ### Apuestas
 
 En el menú del reto se elige si el duelo lleva apuesta. Si la lleva, al aceptar se abre a los dos un menú partido en dos,

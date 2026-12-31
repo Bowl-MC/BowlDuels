@@ -87,7 +87,7 @@ public final class Screens {
             return false;
         }
         if (prizes.of(p.getUniqueId()).isEmpty()) {
-            messages.send(p, "prizes.none", Map.of());
+            messages.send(p, "prizes.nothing", Map.of());
             return false;
         }
         new PrizesMenu(this, p).open();

@@ -41,7 +41,8 @@ class KitNamesTest {
 
     @Test
     void onlyFormatIsAllowed() {
-        for (String bad : new String[] {"<click:run_command:'/op yo'>Hola</click>", "<hover:show_text:'x'>Hola</hover>",
+        for (String bad : new String[] {"<click:run_command:'/op yo'>Hola</click>",
+            "<hover:show_text:'x'>Hola</hover>",
             "<insert:x>Hola</insert>", "<font:minecraft:alt>Hola</font>", "Ho<newline>la", "<key:key.jump>Hola",
             "<lang:block.minecraft.stone>Hola", "<selector:@a>Hola", "Hola\n"}) {
             Component c = KitNames.component(bad);

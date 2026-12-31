@@ -30,6 +30,8 @@ public final class Duel {
         final String name;
         /** Con inventario propio, lo que llevaba al confirmar. */
         final Map<Material, Integer> promised;
+        /** Con inventario propio, cuantos objetos se lleva al ganar. -1 si no toca decirlo. */
+        int gained = -1;
         /** Coins que apuesta. */
         long coins;
         /** Objetos que apuesta y de que huecos salen. Siguen en su inventario hasta que entra en la arena. */
