@@ -10,6 +10,7 @@ import net.bowlmc.duels.duel.DuelManager;
 import net.bowlmc.duels.hook.Combat;
 import net.bowlmc.kit.menu.Menu;
 import net.bowlmc.kit.text.Messages;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
@@ -29,6 +30,7 @@ import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
@@ -45,17 +47,20 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 
 /** Lo que pueden y no pueden hacer los jugadores: los de un duelo, y los de fuera con las arenas. */
 public final class PlayerListener implements Listener {
+    private final Plugin plugin;
     private final DuelManager duels;
     private final Combat combat;
     private final Messages messages;
     private final Supplier<DuelsConfig> config;
     private final org.bukkit.World arenas;
 
-    public PlayerListener(DuelManager duels, Combat combat, Messages messages, Supplier<DuelsConfig> config,
+    public PlayerListener(Plugin plugin, DuelManager duels, Combat combat, Messages messages, Supplier<DuelsConfig> config,
             org.bukkit.World arenas) {
+        this.plugin = plugin;
         this.duels = duels;
         this.combat = combat;
         this.messages = messages;
@@ -309,6 +314,10 @@ public final class PlayerListener implements Listener {
         if ((duels.inDuel(e.getPlayer().getUniqueId()) || duels.locked(e.getPlayer().getUniqueId()))
                 && !(e.getInventory().getHolder(false) instanceof Menu)) {
             e.setCancelled(true);
+            // Hay plugins (NookureStaff) que apuntan el menu como abierto antes de abrirlo y solo lo olvidan al
+            // cerrarse: sin este aviso le cancelarian todos los clics para siempre.
+            Bukkit.getScheduler().runTask(plugin, () -> new InventoryCloseEvent(e.getView(),
+                    InventoryCloseEvent.Reason.CANT_USE).callEvent());
         }
     }
 
