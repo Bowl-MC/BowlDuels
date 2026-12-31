@@ -2,7 +2,7 @@
 
 1. Proyecto, diseño y plan.
 2. Reglas puras con pruebas primero: `Amounts`, `Requests`, `Ledger`, `Region`, `ArenaPlan`, `Surplus`, `Snapshot`.
-3. Base de datos con pruebas: duelos, estados, libro de coins, premios y arenas sucias.
+3. Base de datos con pruebas: duelos, estados, libro de coins, y premios.
 4. Estado del jugador y premios.
 5. Arenas: mundo, constructor, plantillas y limpieza.
 6. Duelo: retos, retención de coins, cola, entrada, pelea, final y recuperación.

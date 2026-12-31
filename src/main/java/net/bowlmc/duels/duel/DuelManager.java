@@ -908,6 +908,8 @@ public final class DuelManager {
     /** Inventario, vida y marcas a la vez: van juntos en el archivo del jugador. */
     private void put(Player p, long duel, Snapshot s, ItemStack[] contents) {
         noPearls(p);
+        // El juego recuerda unos segundos al ultimo que le pego: una muerte ya fuera se le apuntaria al rival.
+        p.setKiller(null);
         p.getInventory().setContents(contents);
         Bodies.restoreVitals(p, s);
         marks.returned(p, duel);

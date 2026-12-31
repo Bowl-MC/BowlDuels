@@ -21,9 +21,10 @@ En los dos modos se puede apostar coins. Desconectarse, ser expulsado o baneado 
 
 El golpe mortal se cancela y acaba el duelo. No hay `PlayerDeathEvent`, así que no suman ni la estadística del juego,
 ni BowlClans, ni BowlSeasons, ni los scripts de muerte, sin tocar ninguno. Lo que no se puede tapar desde aquí
-(tótems en una guerra de clanes) está en `integracion.md`.
+(tótems en una guerra de clanes, matarse a propósito nada más volver) está en `integracion.md`.
 
 - El golpe se mira en prioridad MONITOR, cuando los demás ya han decidido: un anillo o un tótem salvan igual.
+- Al volver se borra el último atacante que recuerda el juego.
 - Si algo mata sin golpe (`setHealth(0)`), la muerte se cancela en LOWEST.
 
 ## Que no se pierda ni se duplique nada
@@ -43,8 +44,8 @@ tres se guardan en momentos distintos, así que un corte puede dejarlos descuadr
 
 ### Coins
 
-Cada movimiento es una línea en un libro: `EN_COLA`, `INTENTANDO` (con el saldo que había) y `HECHO`. Al arrancar tras
-una caída, los duelos sin terminar se anulan y se devuelve lo retenido. Si una línea se quedó en `INTENTANDO`, el saldo
+Cada movimiento es una línea en un libro: `QUEUED`, `TRYING` (con el saldo que había) y `DONE`. Al arrancar tras
+una caída, los duelos sin terminar se anulan y se devuelve lo retenido. Si una línea se quedó en `TRYING`, el saldo
 dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
 
 ## Fases
