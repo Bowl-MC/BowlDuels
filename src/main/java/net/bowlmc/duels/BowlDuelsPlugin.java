@@ -83,7 +83,7 @@ public final class BowlDuelsPlugin extends JavaPlugin {
 
         menus = new Menus(this);
         Screens screens = new Screens(this, messages, duels, kits, prizes, () -> config);
-        PlayerListener players = new PlayerListener(duels, combat, messages, () -> config, arenas.world());
+        PlayerListener players = new PlayerListener(this, duels, combat, messages, () -> config, arenas.world());
         for (Listener l : List.of(players, new ArenaListener(arenas, duels, players, () -> config),
                 new ChatListener(screens))) {
             getServer().getPluginManager().registerEvents(l, this);
