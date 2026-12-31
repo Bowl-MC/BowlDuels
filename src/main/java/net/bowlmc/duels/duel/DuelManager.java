@@ -14,6 +14,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import net.bowlmc.duels.api.DuelEnterEvent;
+import net.bowlmc.duels.api.DuelLeaveEvent;
 import net.bowlmc.duels.arena.Arena;
 import net.bowlmc.duels.arena.Arenas;
 import net.bowlmc.duels.bet.Bets;
@@ -657,6 +659,8 @@ public final class DuelManager {
                 p.getInventory().setContents(left[i]);
             }
             Bodies.ready(p);
+            Bodies.noWaits(p);
+            new DuelEnterEvent(p).callEvent();
             locks.unlock(s.id);
         }
         d.phase = Phase.COUNTDOWN;
@@ -1137,8 +1141,10 @@ public final class DuelManager {
         } finally {
             restoring = null;
         }
+        Bodies.noWaits(p);
         marks.returned(p, duel);
         marks.place(p, s.place());
+        new DuelLeaveEvent(p).callEvent();
     }
 
     /** Una perla en el aire lo devolveria a la arena. */
@@ -1262,6 +1268,7 @@ public final class DuelManager {
             }
         }
         marks.forgetDuel(p);
+        new DuelLeaveEvent(p).callEvent();
     }
 
     // arrancar y apagar

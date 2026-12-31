@@ -69,8 +69,15 @@ public final class Bodies {
         p.setFreezeTicks(0);
         p.setFallDistance(0f);
         p.setRemainingAir(p.getMaximumAir());
+    }
+
+    /** Quita la espera de uso (la sombra blanca) de todo lo que lleva y de lo que se gasta. */
+    public static void noWaits(Player p) {
         for (Material m : List.of(Material.ENDER_PEARL, Material.SHIELD, Material.WIND_CHARGE)) {
             p.setCooldown(m, 0);
+        }
+        for (ItemStack item : Items.present(p.getInventory().getContents())) {
+            p.setCooldown(item, 0);
         }
     }
 
