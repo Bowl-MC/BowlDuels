@@ -3,6 +3,8 @@
 Duelos 1 contra 1 para Paper 1.21.4 (Java 21), con kit o con el inventario propio, apuestas en coins y arenas que se
 construyen y se limpian solas.
 
+> **Guía del plugin:** https://claude.ai/artifact/8WosHG2K1mcqKyb96rodTn (artefacto privado de BowlMC)
+
 - [Diseño y decisiones](docs/design.md)
 - [Qué tienen que cambiar los otros plugins](docs/integracion.md)
 
