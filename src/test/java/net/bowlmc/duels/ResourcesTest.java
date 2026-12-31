@@ -36,7 +36,7 @@ class ResourcesTest {
 
     private static Set<String> placeholders(String text) {
         return Pattern.compile("(?<!\\\\)<([a-z]+)>").matcher(text).results().map(r -> r.group(1))
-                .filter(t -> Set.of("player", "kit", "bet", "seconds", "count", "balance", "min", "max", "won", "lost",
+                .filter(t -> Set.of("player", "kit", "bet", "seconds", "count", "balance", "min", "max", "pot", "stake",
                         "position", "arena", "theme", "state", "list", "name").contains(t))
                 .collect(Collectors.toCollection(TreeSet::new));
     }
@@ -66,13 +66,15 @@ class ResourcesTest {
         for (String why : Set.of("busy", "combat", "state", "world", "pvp")) {
             wanted.add("error." + why);
             wanted.add("error.other-" + why);
+            wanted.add("cancel.bet-" + (why.equals("busy") ? "by" : why));
         }
         for (String why : Set.of("limit", "staff", "network", "shutdown")) {
             wanted.add("end.reason-" + why);
         }
         for (String side : Set.of("won", "lost")) {
-            wanted.addAll(Set.of("end." + side + "-chat", "end." + side + "-coins", "end." + side + "-items"));
+            wanted.addAll(Set.of("end." + side + "-chat", "end." + side + "-bet", "end." + side + "-items"));
         }
+        wanted.add("end.draw-bet");
         wanted.addAll(Set.of("menu.back", "menu.back-lore", "menu.title.confirm", "menu.confirm.yes",
                 "menu.confirm.yes-lore", "menu.confirm.no", "menu.confirm.no-lore"));
         assertThat(wanted.stream().filter(k -> !es.isString(k) && !es.isConfigurationSection(k)

@@ -18,8 +18,8 @@ import org.bukkit.configuration.ConfigurationSection;
 /** config.yml ya leido y con los numeros dentro de sus limites. */
 public record DuelsConfig(long requestMillis, long combatMillis, int countdownSeconds, long endMillis,
         long limitMillis, Set<String> commands, Set<String> closedWorlds, boolean bets, long minBet, long maxBet,
-        boolean ownInventory, Set<Material> ownPlace, boolean kitPlace, String world, ArenaPlan plan, int spacing,
-        int blocksPerTick, int keepDays, Map<String, Theme> themes) {
+        long betLockMillis, int betCountdownSeconds, boolean ownInventory, Set<Material> ownPlace, boolean kitPlace,
+        String world, ArenaPlan plan, int spacing, int blocksPerTick, int keepDays, Map<String, Theme> themes) {
 
     /** Un diseno de arena: de que es cada parte. */
     public record Theme(String biome, List<Material> base, List<Material> floor, List<Material> wall,
@@ -39,6 +39,8 @@ public record DuelsConfig(long requestMillis, long combatMillis, int countdownSe
                 c.getBoolean("bets.enabled"),
                 n.number("bets.min", 1, 1, Amounts.MAX),
                 n.number("bets.max", Amounts.MAX, 1, Amounts.MAX),
+                n.integer("bets.lock-seconds", 3, 1, 30) * 1000L,
+                n.integer("bets.countdown-seconds", 5, 1, 30),
                 c.getBoolean("own-inventory.enabled"),
                 Set.copyOf(materials(c, "own-inventory.placeable", logger)),
                 c.getBoolean("duel.kit-blocks"),

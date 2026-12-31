@@ -3,7 +3,6 @@ package net.bowlmc.duels.gui;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.bowlmc.duels.domain.Amounts;
 import net.bowlmc.duels.duel.DuelManager;
 import net.bowlmc.duels.duel.Terms;
 import net.bowlmc.duels.loadout.Kit;
@@ -13,7 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-/** Con que kit y cuanto se apuesta. */
+/** Con que kit y si se apuesta. */
 final class ChallengeMenu extends Menu {
     private static final int RIVAL = 4;
     private static final int OWN = 46;
@@ -25,7 +24,7 @@ final class ChallengeMenu extends Menu {
     private final String rivalName;
     private Kit kit;
     private boolean own;
-    private long bet;
+    private boolean bet;
 
     ChallengeMenu(Screens screens, Player p, Player rival) {
         super(screens.messages, p, screens.messages.plain("menu.title.challenge",
@@ -33,10 +32,6 @@ final class ChallengeMenu extends Menu {
         this.screens = screens;
         this.rival = rival.getUniqueId();
         this.rivalName = rival.getName();
-    }
-
-    void bet(long amount) {
-        this.bet = amount;
     }
 
     @Override
@@ -70,16 +65,10 @@ final class ChallengeMenu extends Menu {
             });
         }
         if (screens.duels.betsOpen()) {
-            Map<String, String> args = Map.of("bet", bet == 0 ? messages.text("word.no-bet")
-                    : Amounts.format(bet) + " " + messages.text("word.coins"));
-            button(BET, item(Material.GOLD_INGOT).name("menu.bet", args).lore("menu.bet-lore", args).glow(bet > 0)
-                    .build(), t -> {
-                if (t.isRightClick()) {
-                    bet = 0;
-                    changed();
-                } else {
-                    screens.ask(viewer, this);
-                }
+            button(BET, item(Material.GOLD_INGOT).name(bet ? "menu.bet-on" : "menu.bet-off")
+                    .lore("menu.bet-switch-lore").glow(bet).build(), t -> {
+                bet = !bet;
+                changed();
             });
         }
         boolean ready = own || kit != null;

@@ -172,4 +172,97 @@ class DomainTest {
         assertThat(back.withItems(new byte[0]).vitals()).isEqualTo(s.vitals());
         assertThatThrownBy(() -> Snapshot.read(new byte[] {9})).hasMessageContaining("version");
     }
+
+    /** Un montoncito de objetos, para probar sin servidor. */
+    private record Pile(String what, int amount) {
+        static boolean same(Pile a, Pile b) {
+            return a.what.equals(b.what);
+        }
+
+        Pile sized(int n) {
+            return new Pile(what, n);
+        }
+    }
+
+    private static Pile[] without(Pile[] inventory, Offer<Pile> offer) {
+        return Offer.without(inventory, offer.lines(), Pile::same, Pile::amount, Pile::sized);
+    }
+
+    @Test
+    void whatIsBetLeavesTheInventoryAndNothingElse() {
+        Pile[] inventory = {new Pile("espada", 1), new Pile("manzana", 10), null, new Pile("oro", 64)};
+        Offer<Pile> o = new Offer<>();
+        o.toggle(0, inventory[0], 1);
+        o.addOne(1, inventory[1], 10);
+        o.addOne(1, inventory[1], 10);
+        o.addOne(1, inventory[1], 10);
+        assertThat(without(inventory, o)).containsExactly(null, new Pile("manzana", 7), null, new Pile("oro", 64));
+        assertThat(inventory[0]).isEqualTo(new Pile("espada", 1));
+        assertThat(without(inventory, new Offer<>())).containsExactly(inventory);
+    }
+
+    @Test
+    void nothingLeavesIfSomethingOfTheBetIsMissing() {
+        Pile[] inventory = {new Pile("espada", 1), new Pile("manzana", 10)};
+        Offer<Pile> o = new Offer<>();
+        o.toggle(0, inventory[0], 1);
+        o.toggle(1, inventory[1], 10);
+        assertThat(without(new Pile[] {null, new Pile("manzana", 10)}, o)).isNull();
+        assertThat(without(new Pile[] {new Pile("espada", 1), new Pile("manzana", 9)}, o)).isNull();
+        assertThat(without(new Pile[] {new Pile("palo", 1), new Pile("manzana", 10)}, o)).isNull();
+    }
+
+    @Test
+    void anOfferIsPrunedToWhatIsStillThere() {
+        Offer<Pile> o = new Offer<>();
+        o.toggle(0, new Pile("espada", 1), 1);
+        o.toggle(5, new Pile("manzana", 10), 10);
+        Pile[] now = {new Pile("espada", 1), null, null, null, null, new Pile("manzana", 9)};
+        assertThat(o.prune(i -> now[i], Pile::same, Pile::amount)).isTrue();
+        assertThat(o.lines()).extracting(Offer.Line::slot).containsExactly(0);
+        assertThat(o.prune(i -> now[i], Pile::same, Pile::amount)).isFalse();
+    }
+
+    @Test
+    void anOfferHoldsWhatFitsInItsHalfOfTheMenu() {
+        Offer<Pile> o = new Offer<>();
+        for (int i = 0; i < Offer.MAX_LINES; i++) {
+            assertThat(o.toggle(i, new Pile("x", 5), 5)).isTrue();
+        }
+        assertThat(o.toggle(30, new Pile("x", 5), 5)).isFalse();
+        assertThat(o.addOne(30, new Pile("x", 5), 5)).isFalse();
+        // Pulsar otra vez lo quita, y cada unidad de mas tiene el tope de lo que hay.
+        assertThat(o.toggle(3, new Pile("x", 5), 5)).isTrue();
+        assertThat(o.addOne(30, new Pile("x", 1), 1)).isTrue();
+        assertThat(o.addOne(30, new Pile("x", 1), 1)).isFalse();
+        assertThat(o.removeAt(19)).isTrue();
+        assertThat(o.removeAt(19)).isFalse();
+        assertThat(o.removeAt(-1)).isFalse();
+    }
+
+    @Test
+    void anyChangeCancelsBothConfirmationsAndLocksTheButton() {
+        Handshake h = new Handshake(3000, 5000);
+        assertThat(h.press(0, 0)).isEqualTo(Handshake.Result.READY);
+        h.press(1, 0);
+        assertThat(h.countdown(1000)).isEqualTo(4);
+        h.changed(1000);
+        assertThat(h.ready(0) || h.ready(1)).isFalse();
+        assertThat(h.due(10_000)).isFalse();
+        assertThat(h.press(0, 3999)).isEqualTo(Handshake.Result.LOCKED);
+        assertThat(h.press(0, 4000)).isEqualTo(Handshake.Result.READY);
+        assertThat(h.press(0, 4000)).isEqualTo(Handshake.Result.UNREADY);
+    }
+
+    @Test
+    void theDuelIsDueOnlyWithBothReadyForTheWholeCountdown() {
+        Handshake h = new Handshake(3000, 5000);
+        h.press(0, 0);
+        assertThat(h.due(60_000)).isFalse();
+        h.press(1, 100);
+        assertThat(h.due(5099)).isFalse();
+        assertThat(h.due(5100)).isTrue();
+        h.press(1, 5000);
+        assertThat(h.due(60_000)).isFalse();
+    }
 }

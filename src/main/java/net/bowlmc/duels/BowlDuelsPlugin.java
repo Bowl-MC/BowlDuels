@@ -17,6 +17,7 @@ import net.bowlmc.duels.gui.Screens;
 import net.bowlmc.duels.hook.Combat;
 import net.bowlmc.duels.hook.PvPManagerHook;
 import net.bowlmc.duels.listener.ArenaListener;
+import net.bowlmc.duels.listener.BetListener;
 import net.bowlmc.duels.listener.ChatListener;
 import net.bowlmc.duels.listener.PlayerListener;
 import net.bowlmc.duels.loadout.Kits;
@@ -66,6 +67,11 @@ public final class BowlDuelsPlugin extends JavaPlugin {
         Path folder = getDataFolder().toPath();
         database = Database.sqlite(folder.resolve("duels.db"));
         DuelStore store = new DuelStore(database);
+        int stakes = store.returnStakes();
+        if (stakes > 0) {
+            getLogger().info("Objetos apostados en duelos cortados: " + stakes
+                    + ". Su dueno los tiene en /duel premios.");
+        }
         Unfinished unfinished = store.unfinished();
         data = new DataThread(this);
         Ids ids = new Ids(System::currentTimeMillis, unfinished.lastId());
@@ -82,10 +88,10 @@ public final class BowlDuelsPlugin extends JavaPlugin {
         pvp.silence(this, duels::inOpenDuel);
 
         menus = new Menus(this);
-        Screens screens = new Screens(this, messages, duels, kits, prizes, () -> config);
+        Screens screens = new Screens(messages, duels, kits, prizes, () -> config);
         PlayerListener players = new PlayerListener(duels, combat, messages, () -> config, arenas.world());
         for (Listener l : List.of(players, new ArenaListener(arenas, duels, players, () -> config),
-                new ChatListener(screens))) {
+                new BetListener(duels.bets(), duels, combat), new ChatListener(duels.bets()))) {
             getServer().getPluginManager().registerEvents(l, this);
         }
         PluginCommand command = getCommand("duel");

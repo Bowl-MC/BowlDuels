@@ -14,6 +14,8 @@ import java.util.function.Supplier;
 import java.util.logging.Logger;
 import net.bowlmc.duels.arena.Arena;
 import net.bowlmc.duels.arena.Arenas;
+import net.bowlmc.duels.bet.Bets;
+import net.bowlmc.duels.bet.Table;
 import net.bowlmc.duels.config.DuelsConfig;
 import net.bowlmc.duels.domain.Amounts;
 import net.bowlmc.duels.domain.Ids;
@@ -63,6 +65,8 @@ public final class DuelManager {
     /** El archivo del jugador se guarda al salir: pasado esto ya esta escrito. */
     private static final long SAVED_TICKS = 40L;
     private static final int MAX_TRIES = 5;
+    /** Espera antes de volver a guardar que un duelo no llego a empezar. */
+    private static final long RETRY_TICKS = 20L * 30;
 
     private final Plugin plugin;
     private final Logger logger;
@@ -80,6 +84,7 @@ public final class DuelManager {
     private final Ids ids;
     private final DuelLog log;
     private final ItemMark<Integer> kitMark;
+    private final Bets bets;
 
     private final Requests<Terms> requests = new Requests<>();
     private final Map<UUID, Duel> duels = new HashMap<>();
@@ -110,6 +115,7 @@ public final class DuelManager {
         this.log = new DuelLog(plugin.getDataFolder().toPath().resolve("duels.log"), data);
         this.kitMark = ItemMark.number("bowlduels", "kit");
         this.pending = new HashMap<>(pending);
+        this.bets = new Bets(plugin, messages, config, new BetHost());
         arenas.onFree(this::pump);
     }
 
@@ -141,7 +147,17 @@ public final class DuelManager {
         return locks.isLocked(player) || d != null && d.phase != Phase.FIGHT;
     }
 
-    /** Tiene un duelo en marcha, aunque sea esperando arena. */
+    /** Esta decidiendo la apuesta de un duelo. */
+    public boolean betting(UUID player) {
+        Duel d = duels.get(player);
+        return d != null && d.phase == Phase.BETTING;
+    }
+
+    public Bets bets() {
+        return bets;
+    }
+
+    /** Tiene un duelo en marcha, aunque sea decidiendo la apuesta o esperando arena. */
     public boolean duelOpen(UUID player) {
         return duels.containsKey(player) || locks.isLocked(player);
     }
@@ -217,35 +233,8 @@ public final class DuelManager {
         return false;
     }
 
-    /** Si puede apostar eso. Si no, se le dice. */
-    public boolean canBet(Player p, long bet) {
-        DuelsConfig c = config.get();
-        String error = null;
-        if (bet == 0) {
-            return true;
-        }
-        if (!betsOpen()) {
-            error = "bet.closed";
-        } else if (bet < c.minBet()) {
-            error = "bet.min";
-        } else if (bet > c.maxBet()) {
-            error = "bet.max";
-        } else if (escrow.balance(p.getUniqueId()) < bet) {
-            error = "bet.not-enough";
-        }
-        if (error != null) {
-            messages.send(p, error, Map.of("min", Amounts.format(c.minBet()), "max", Amounts.format(c.maxBet()),
-                    "bet", Amounts.format(bet), "balance", Amounts.format(escrow.balance(p.getUniqueId()))));
-        }
-        return error == null;
-    }
-
     public boolean betsOpen() {
-        return config.get().bets() && escrow.available();
-    }
-
-    public long balance(Player p) {
-        return escrow.balance(p.getUniqueId());
+        return config.get().bets();
     }
 
     /** El reto que {@code from} le ha hecho a {@code to}, si sigue en pie. */
@@ -254,13 +243,22 @@ public final class DuelManager {
     }
 
     /** Condiciones de un duelo con inventario propio: lo que lleva ahora. */
-    public static Terms ownTerms(Player p, long bet) {
+    public static Terms ownTerms(Player p, boolean bet) {
         ItemStack[] shown = Items.copy(p.getInventory().getContents());
         return new Terms(null, bet, shown, Items.count(Items.present(shown)));
     }
 
+    /** Si es con apuesta, que se pueda apostar. Si no, se le dice. */
+    private boolean betAllowed(Player p, Terms terms) {
+        if (!terms.bet() || betsOpen()) {
+            return true;
+        }
+        messages.send(p, "bet.closed", Map.of());
+        return false;
+    }
+
     public void send(Player from, Player to, Terms terms) {
-        if (!canDuel(from, to) || !canBet(from, terms.bet())) {
+        if (!canDuel(from, to) || !betAllowed(from, terms)) {
             return;
         }
         long wait = config.get().requestMillis();
@@ -286,12 +284,28 @@ public final class DuelManager {
     public Map<String, String> args(Terms t, String... more) {
         Map<String, String> out = new HashMap<>();
         out.put("kit", t.own() ? messages.text("word.own") : t.kit().name());
-        out.put("bet", t.bet() == 0 ? messages.text("word.no-bet") : Amounts.format(t.bet()) + " "
-                + messages.text("word.coins"));
+        out.put("bet", messages.text(t.bet() ? "word.bet" : "word.no-bet"));
         for (int i = 0; i < more.length; i += 2) {
             out.put(more[i], more[i + 1]);
         }
         return out;
+    }
+
+    /** Objetos y coins en pocas palabras: "3 objetos + 500 coins". */
+    private String amount(int items, long coins) {
+        List<String> parts = new ArrayList<>();
+        if (items > 0) {
+            parts.add(items + " " + messages.text(items == 1 ? "word.item" : "word.items"));
+        }
+        if (coins > 0) {
+            parts.add(Amounts.format(coins) + " " + messages.text("word.coins"));
+        }
+        return parts.isEmpty() ? messages.text("word.nothing") : String.join(" + ", parts);
+    }
+
+    /** Lo que apuestan entre los dos. */
+    private String pot(Duel d) {
+        return amount(d.sides[0].stakeCount() + d.sides[1].stakeCount(), d.sides[0].coins + d.sides[1].coins);
     }
 
     public void deny(Player p, Player from) {
@@ -309,11 +323,7 @@ public final class DuelManager {
             messages.send(p, "request.none", Map.of("player", from.getName()));
             return;
         }
-        if (!canDuel(p, from) || !canBet(p, seen.bet())) {
-            return;
-        }
-        if (escrow.balance(from.getUniqueId()) < seen.bet()) {
-            messages.send(p, "bet.other-not-enough", Map.of("player", from.getName()));
+        if (!canDuel(p, from) || !betAllowed(p, seen)) {
             return;
         }
         requests.forget(p.getUniqueId());
@@ -325,7 +335,65 @@ public final class DuelManager {
         }
         duels.put(from.getUniqueId(), d);
         duels.put(p.getUniqueId(), d);
-        charge(d);
+        if (seen.bet()) {
+            d.phase = Phase.BETTING;
+            d.table = bets.create(from, p);
+            bets.open(d.table);
+        } else {
+            hold(d);
+        }
+    }
+
+    // apuesta
+
+    /** Lo que pide el menu de la apuesta. */
+    private final class BetHost implements Bets.Host {
+        @Override
+        public String problem(Player p) {
+            return notReady(p);
+        }
+
+        @Override
+        public boolean moneyAvailable() {
+            return escrow.available();
+        }
+
+        @Override
+        public long balance(Player p) {
+            return escrow.balance(p.getUniqueId());
+        }
+
+        @Override
+        public boolean start(Table t) {
+            Duel d = duels.get(t.side(0).id());
+            if (d.own() && changed(d, d.sides[0].player(), d.sides[1].player())) {
+                cancel(d, null, Map.of());
+                return true;
+            }
+            Arena a = arenas.reserve();
+            if (a == null) {
+                return false;
+            }
+            bets.close(t);
+            d.arena = a;
+            d.phase = Phase.WAITING;
+            for (int i = 0; i < 2; i++) {
+                Side s = d.sides[i];
+                s.coins = t.side(i).offer().coins();
+                s.stake = t.side(i).offer().lines();
+                s.stored = prizes.prepare(d.id, s.id, s.stake.stream().map(l -> l.item().asQuantity(l.amount()))
+                        .toList());
+                // Desde aqui no puede tocar nada hasta que este en la arena.
+                locks.lock(s.id);
+            }
+            hold(d);
+            return true;
+        }
+
+        @Override
+        public void leave(Table t, String why, String who) {
+            cancel(duels.get(t.side(0).id()), "cancel.bet-" + why, Map.of("player", who));
+        }
     }
 
     /** Con inventario propio: si a alguno le falta algo de lo que llevaba al confirmar. Se avisa a los dos. */
@@ -342,15 +410,16 @@ public final class DuelManager {
 
     // coins
 
-    private void charge(Duel d) {
+    /** Apunta el duelo, retiene las coins de los dos y sigue: a su arena, o a la cola si aun no tiene. */
+    private void hold(Duel d) {
         List<Movement> charges = new ArrayList<>();
-        if (d.terms.bet() > 0) {
-            for (Side s : d.sides) {
-                charges.add(Movement.of(ids.next(), d.id, s.id, s.name, -d.terms.bet()));
+        for (Side s : d.sides) {
+            if (s.coins > 0) {
+                charges.add(Movement.of(ids.next(), d.id, s.id, s.name, -s.coins));
             }
         }
         DuelRow row = new DuelRow(d.id, d.sides[0].id, d.sides[0].name, d.sides[1].id, d.sides[1].name,
-                d.own() ? null : d.terms.kit().name(), d.terms.bet());
+                d.own() ? null : d.terms.kit().name(), d.sides[0].coins, d.sides[1].coins);
         d.charging = true;
         data.run(() -> {
             store.create(row, charges);
@@ -367,6 +436,8 @@ public final class DuelManager {
                 d.held.addAll(done);
                 if (d.cancelled != null || done.size() < charges.size()) {
                     cancel(d, d.cancelled != null ? d.cancelled : "cancel.coins", d.cancelledArgs);
+                } else if (d.arena != null) {
+                    enterArena(d);
                 } else {
                     enqueue(d);
                 }
@@ -375,6 +446,9 @@ public final class DuelManager {
             d.charging = false;
             forget(d);
             tell(d, "cancel.error", Map.of());
+            if (d.arena != null) {
+                arenas.release(d.arena);
+            }
         });
     }
 
@@ -406,9 +480,13 @@ public final class DuelManager {
             }
             queue.remove(d);
             d.arena = a;
-            d.phase = Phase.ENTERING;
-            arenas.loadChunks(a, () -> enter(d));
+            enterArena(d);
         }
+    }
+
+    private void enterArena(Duel d) {
+        d.phase = Phase.ENTERING;
+        arenas.loadChunks(d.arena, () -> enter(d));
     }
 
     private boolean ready(Duel d) {
@@ -435,7 +513,17 @@ public final class DuelManager {
         if (d.phase != Phase.ENTERING) {
             return;
         }
-        if (!ready(d)) {
+        if (d.terms.bet()) {
+            // Una apuesta no espera en la cola: cada uno se queda con lo suyo.
+            for (Side s : d.sides) {
+                Player p = s.player();
+                String why = p == null ? "by" : notReady(p);
+                if (why != null) {
+                    cancel(d, "cancel.bet-" + why, Map.of("player", s.name));
+                    return;
+                }
+            }
+        } else if (!ready(d)) {
             Arena a = d.arena;
             d.arena = null;
             d.phase = Phase.WAITING;
@@ -452,24 +540,39 @@ public final class DuelManager {
         snapshot(d, 0);
     }
 
+    /**
+     * Lo que se guarda ya no lleva lo apostado, que va aparte en la misma escritura. En su inventario sigue estando
+     * hasta {@link #place}: si se cae antes de escribirse, no ha pasado nada; si se cae despues, cada uno recibe lo
+     * guardado y su apuesta.
+     */
     private void snapshot(Duel d, int tries) {
         Map<UUID, byte[]> pre = new HashMap<>();
+        List<Prize> stakes = new ArrayList<>();
         for (Side s : d.sides) {
             Player p = s.player();
             locks.lock(s.id);
             s.pre = Bodies.read(p);
-            s.items = Items.copy(p.getInventory().getContents());
+            s.whole = Items.copy(p.getInventory().getContents());
+            s.items = s.withoutStake(s.whole);
+            if (s.items == null) {
+                cancel(d, "cancel.changed", Map.of("player", s.name));
+                return;
+            }
+            if (!s.stake.isEmpty()) {
+                s.pre = s.pre.withItems(ItemStack.serializeItemsAsBytes(s.items));
+            }
             pre.put(s.id, s.pre.write());
+            stakes.addAll(s.stored);
         }
         data.run(() -> {
-            store.begin(d.id, d.arena.name(), pre);
+            store.begin(d.id, d.arena.name(), pre, stakes);
             return null;
         }, saved -> {
             if (d.phase != Phase.ENTERING) {
                 return;
             }
             // Otro plugin puede haberles dado algo mientras se guardaba.
-            boolean same = Arrays.stream(d.sides).allMatch(s -> Arrays.equals(s.items,
+            boolean same = Arrays.stream(d.sides).allMatch(s -> Arrays.equals(s.whole,
                     Items.copy(s.player().getInventory().getContents())));
             if (!same && tries < MAX_TRIES) {
                 snapshot(d, tries + 1);
@@ -481,40 +584,60 @@ public final class DuelManager {
         }, () -> cancel(d, "cancel.error", Map.of()));
     }
 
-    /** Ya esta guardado: desde aqui se les toca. Todo en el mismo tick. */
+    /** Ya esta guardado: desde aqui se les toca, y lo apostado sale de su inventario. Todo en el mismo tick. */
     private void place(Duel d) {
+        ItemStack[][] left = new ItemStack[2][];
         for (int i = 0; i < 2; i++) {
             Player p = d.sides[i].player();
             if (p.isDead() || !move(p, d.arena.spawn(arenas.world(), i))) {
-                for (Side s : d.sides) {
-                    Location back = Bodies.location(s.pre.place());
-                    if (s.player().getWorld().equals(arenas.world()) && back != null) {
-                        move(s.player(), back);
-                    }
-                }
-                cancel(d, "cancel.error", Map.of());
+                takeBack(d);
                 return;
             }
         }
-        for (Side s : d.sides) {
+        for (int i = 0; i < 2; i++) {
+            // Otra vez: al cambiar de mundo, otro plugin puede haberles tocado el inventario.
+            left[i] = d.sides[i].withoutStake(d.sides[i].player().getInventory().getContents());
+            if (left[i] == null) {
+                takeBack(d);
+                return;
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            Side s = d.sides[i];
             Player p = s.player();
             marks.entered(p, d.id);
             pending.put(s.id, d.id);
             if (!d.own()) {
                 ItemStack[] items = Items.copy(d.terms.kit().items());
-                Items.present(items).forEach(i -> kitMark.set(i, 1));
+                Items.present(items).forEach(x -> kitMark.set(x, 1));
                 p.getInventory().setContents(items);
                 p.getInventory().setHeldItemSlot(0);
                 p.setTotalExperience(0);
                 p.setLevel(0);
                 p.setExp(0);
+            } else if (!s.stake.isEmpty()) {
+                p.getInventory().setContents(left[i]);
             }
             Bodies.ready(p);
             locks.unlock(s.id);
         }
         d.phase = Phase.COUNTDOWN;
         d.since = now();
-        tell(d, "fight.start", args(d.terms));
+        if (d.terms.bet()) {
+            log.staked(d);
+        }
+        tell(d, "fight.start", d.terms.bet() ? args(d.terms, "bet", pot(d)) : args(d.terms));
+    }
+
+    /** No se ha podido empezar: vuelven a su sitio con todo lo que llevaban, que aun no se ha tocado. */
+    private void takeBack(Duel d) {
+        for (Side s : d.sides) {
+            Location back = Bodies.location(s.pre.place());
+            if (s.player().getWorld().equals(arenas.world()) && back != null) {
+                move(s.player(), back);
+            }
+        }
+        cancel(d, "cancel.error", Map.of());
     }
 
     private boolean move(Player p, Location to) {
@@ -544,6 +667,7 @@ public final class DuelManager {
     private void step(Duel d, long now) {
         long passed = now - d.since;
         switch (d.phase) {
+            case BETTING -> bets.step(d.table);
             case COUNTDOWN -> {
                 int left = config.get().countdownSeconds() - (int) (passed / 1000);
                 if (left <= 0) {
@@ -627,7 +751,7 @@ public final class DuelManager {
             return false;
         }
         if (!d.inside()) {
-            cancel(d, "cancel.by", Map.of("player", p.getName()));
+            cancel(d, d.phase == Phase.BETTING ? "cancel.bet-by" : "cancel.by", Map.of("player", p.getName()));
         } else {
             finish(d, 1 - d.sideOf(p.getUniqueId()), "surrender");
         }
@@ -676,13 +800,15 @@ public final class DuelManager {
             if (p == null) {
                 continue;
             }
-            Map<String, String> args = args(d.terms, "player", d.sides[1 - i].name,
-                    "won", Amounts.format(d.terms.bet() * 2), "lost", Amounts.format(d.terms.bet()));
+            Side s = d.sides[i];
+            Map<String, String> args = args(d.terms, "player", d.sides[1 - i].name, "pot", pot(d),
+                    "stake", amount(s.stakeCount(), s.coins));
             String key = d.winner < 0 ? "end.draw" : d.winner == i ? "end.won" : "end.lost";
             show(p, key, args);
             messages.send(p, d.winner < 0 ? "end.reason-" + d.reason : key + "-chat", args);
-            if (d.winner >= 0 && d.terms.bet() > 0) {
-                messages.send(p, key + "-coins", args);
+            // Quien no puso nada no pierde ni recupera nada.
+            if (d.terms.bet() && (d.winner == i || s.coins > 0 || !s.stake.isEmpty())) {
+                messages.send(p, key + "-bet", args);
             }
             if (d.winner >= 0 && d.own()) {
                 messages.send(p, key + "-items", args);
@@ -701,7 +827,8 @@ public final class DuelManager {
         if (d.payments == null) {
             Side w = d.winner < 0 ? null : d.sides[d.winner];
             d.payments = w == null ? refunds(d) : d.held.isEmpty() ? List.of()
-                    : List.of(Movement.of(ids.next(), d.id, w.id, w.name, d.terms.bet() * 2));
+                    : List.of(Movement.of(ids.next(), d.id, w.id, w.name,
+                            -d.held.stream().mapToLong(Movement::amount).sum()));
             d.ground.addAll(collect(d));
         }
         if (d.own()) {
@@ -720,7 +847,13 @@ public final class DuelManager {
             prizes.keep(d.sides[i].id, d.ground.stream().filter(l -> l.owner() == side).map(Spoils.Loose::item)
                     .toList());
         }
-        commit(d, Map.of(), List.of(), () -> { }, () -> { });
+        // Ya tienen dueno: si hay que repetir esto al apagar, no se guardan otra vez.
+        d.ground.clear();
+        commit(d, Map.of(), List.of(), () -> { }, () -> {
+            if (d.terms.bet()) {
+                tell(d, "cancel.error", Map.of());
+            }
+        });
     }
 
     private void settleOwn(Duel d) {
@@ -756,14 +889,8 @@ public final class DuelManager {
                     locks.unlock(d.sides[i].id);
                 }
             }
-            prizes.show(leftovers);
-            for (int i = 0; i < 2; i++) {
-                if (!spoils.prizes().get(i).isEmpty() && d.sides[i].player() != null) {
-                    prizeNotice(d.sides[i].player(), spoils.prizes().get(i).size());
-                }
-            }
         }, () -> {
-            // No se ha podido guardar: cada uno sigue con lo suyo y al arrancar se devuelven las coins.
+            // No se ha podido guardar: cada uno sigue con lo suyo y al arrancar se devuelve lo apostado.
             Spoils own = Spoils.split(before, now, d.ground, -1);
             for (int i = 0; i < 2; i++) {
                 Player p = d.sides[i].player();
@@ -778,15 +905,15 @@ public final class DuelManager {
         });
     }
 
-    /** Guarda el resultado y, solo entonces, llama a {@code apply}, paga y cierra. */
+    /**
+     * Guarda el resultado, con lo apostado ya a nombre de quien le toca y, solo entonces, llama a {@code apply}, lo
+     * entrega, paga y cierra.
+     */
     private void commit(Duel d, Map<UUID, byte[]> results, List<Prize> leftovers, Runnable apply,
             Runnable failed) {
         Outcome o = new Outcome(d.id, d.winner < 0 ? null : d.sides[d.winner].id, d.reason, results, leftovers,
                 d.payments, false);
-        data.run(() -> {
-            store.finish(o);
-            return null;
-        }, saved -> {
+        data.run(() -> store.finish(o), stakes -> {
             if (d.phase != Phase.SETTLING) {
                 return;
             }
@@ -795,12 +922,37 @@ public final class DuelManager {
                 return;
             }
             apply.run();
+            prizes.show(leftovers);
+            prizes.show(stakes);
+            for (Side s : d.sides) {
+                deliver(s, leftovers, stakes);
+            }
             close(d);
             escrow.run(d.payments, done -> { });
         }, () -> {
             failed.run();
             close(d);
         });
+    }
+
+    /**
+     * Le da lo apostado que le toca. Sale de sus premios, asi que se apunta en su archivo junto al inventario: si se
+     * cae ahora, ni se pierde ni sale dos veces. Lo que no le quepa se queda en /duel premios.
+     */
+    private void deliver(Side s, List<Prize> leftovers, List<Prize> stakes) {
+        Player p = s.player();
+        if (p == null) {
+            return;
+        }
+        boolean rest = leftovers.stream().anyMatch(x -> x.player().equals(s.id));
+        for (Prize x : stakes) {
+            if (x.player().equals(s.id) && (p.isDead() || !prizes.take(p, x.id()))) {
+                rest = true;
+            }
+        }
+        if (rest) {
+            prizeNotice(p, prizes.of(s.id).size());
+        }
     }
 
     /** Si otro plugin ha cambiado el inventario de alguien mientras se guardaba: hay que repetir la cuenta. */
@@ -839,6 +991,15 @@ public final class DuelManager {
             d.cancelledArgs = args;
             return;
         }
+        if (d.phase == Phase.BETTING) {
+            // No hay nada retenido ni apuntado en ningun sitio.
+            forget(d);
+            bets.close(d.table);
+            if (key != null) {
+                tell(d, key, args);
+            }
+            return;
+        }
         if (d.phase != Phase.WAITING && d.phase != Phase.ENTERING) {
             return;
         }
@@ -847,14 +1008,22 @@ public final class DuelManager {
             tell(d, key, args);
         }
         List<Movement> back = refunds(d);
-        Outcome o = new Outcome(d.id, null, key == null ? "cancel.changed" : key, Map.of(), List.of(), back, true);
-        data.run(() -> {
-            store.finish(o);
-            return null;
-        }, saved -> escrow.run(back, done -> { }), () -> { });
+        undo(new Outcome(d.id, null, key == null ? "cancel.changed" : key, Map.of(), List.of(), back, true));
         if (d.arena != null && !data.isClosing()) {
             arenas.release(d.arena);
         }
+    }
+
+    /**
+     * Apunta que no se llego a empezar y devuelve las coins. Se insiste hasta que quede guardado: si constara como
+     * cortado, al arrancar se devolveria una apuesta que nunca salio de su inventario.
+     */
+    private void undo(Outcome o) {
+        data.run(() -> store.finish(o), saved -> escrow.run(o.payments(), done -> { }), () -> {
+            if (!data.isClosing()) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> undo(o), RETRY_TICKS);
+            }
+        });
     }
 
     /** Recoge del suelo de la arena lo que no es del kit: objetos, flechas y tridentes. */
@@ -1076,7 +1245,7 @@ public final class DuelManager {
         data.closing();
         for (Duel d : new LinkedHashSet<>(duels.values())) {
             switch (d.phase) {
-                case WAITING, ENTERING -> cancel(d, "cancel.shutdown", Map.of());
+                case BETTING, WAITING, ENTERING -> cancel(d, "cancel.shutdown", Map.of());
                 case COUNTDOWN, FIGHT -> {
                     finish(d, -1, "shutdown");
                     settle(d);

@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Container;
@@ -61,6 +63,13 @@ public final class Items {
                 }
             }
         }
+    }
+
+    /** Tipo, cantidad y nombre, para los registros. */
+    public static String describe(ItemStack item, int amount) {
+        Component name = item.hasItemMeta() ? item.getItemMeta().displayName() : null;
+        return amount + "x " + item.getType().getKey().getKey()
+                + (name == null ? "" : " \"" + PlainTextComponentSerializer.plainText().serialize(name) + "\"");
     }
 
     /** Mete en los huecos lo que quepa, sin tocar la armadura ni la segunda mano. */

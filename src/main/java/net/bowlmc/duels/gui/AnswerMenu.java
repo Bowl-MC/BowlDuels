@@ -22,7 +22,8 @@ final class AnswerMenu extends Menu {
 
     @Override
     protected void render() {
-        button(11, item(Material.LIME_CONCRETE).name("menu.accept").lore("menu.accept-lore").build(), t -> {
+        button(11, item(Material.LIME_CONCRETE).name("menu.accept")
+                .lore(terms.bet() ? "menu.accept-bet-lore" : "menu.accept-lore").build(), t -> {
             viewer.closeInventory();
             screens.duels.confirm(viewer, from, terms);
         });

@@ -5,8 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.bowlmc.duels.arena.Arena;
+import net.bowlmc.duels.bet.Table;
 import net.bowlmc.duels.domain.Movement;
+import net.bowlmc.duels.domain.Offer;
 import net.bowlmc.duels.domain.Snapshot;
+import net.bowlmc.duels.player.Items;
+import net.bowlmc.duels.storage.Prize;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -15,19 +19,29 @@ import org.bukkit.inventory.ItemStack;
 /** Un duelo desde que los dos aceptan. */
 public final class Duel {
     /**
-     * WAITING: coins retenidas, sin arena. ENTERING: guardando su estado. COUNTDOWN y FIGHT: en la arena. ENDING: ya se
-     * sabe quien gana y siguen dentro. SETTLING: guardando el resultado.
+     * BETTING: decidiendo que apuestan, sin nada retenido. WAITING: cobrando las coins, o sin arena. ENTERING:
+     * guardando su estado. COUNTDOWN y FIGHT: en la arena. ENDING: ya se sabe quien gana y siguen dentro. SETTLING:
+     * guardando el resultado.
      */
-    public enum Phase { WAITING, ENTERING, COUNTDOWN, FIGHT, ENDING, SETTLING, CLOSED }
+    public enum Phase { BETTING, WAITING, ENTERING, COUNTDOWN, FIGHT, ENDING, SETTLING, CLOSED }
 
     static final class Side {
         final UUID id;
         final String name;
         /** Con inventario propio, lo que llevaba al confirmar. */
         final Map<Material, Integer> promised;
+        /** Coins que apuesta. */
+        long coins;
+        /** Objetos que apuesta y de que huecos salen. Siguen en su inventario hasta que entra en la arena. */
+        List<Offer.Line<ItemStack>> stake = List.of();
+        /** Los mismos objetos en bytes, con su numero: asi se guardan. */
+        List<Prize> stored = List.of();
+        /** Como estaba antes, ya sin lo que apuesta. */
         Snapshot pre;
-        /** Su inventario de antes, el mismo que lleva {@link #pre} en bytes. */
+        /** El inventario que lleva {@link #pre} en bytes. */
         ItemStack[] items;
+        /** Todo lo que llevaba al guardarlo, con lo que apuesta. */
+        ItemStack[] whole;
         /** Se fue a mitad. */
         boolean left;
         /** Con inventario propio, lo que llevaba al irse. */
@@ -48,11 +62,28 @@ public final class Duel {
         Player player() {
             return Bukkit.getPlayer(id);
         }
+
+        /** Su inventario sin lo que apuesta, o null si ya no lo lleva todo. */
+        ItemStack[] withoutStake(ItemStack[] contents) {
+            return Offer.without(contents, stake, ItemStack::isSimilar, ItemStack::getAmount, ItemStack::asQuantity);
+        }
+
+        int stakeCount() {
+            return stake.stream().mapToInt(Offer.Line::amount).sum();
+        }
+
+        /** Para los registros. */
+        String describeStake() {
+            return coins + " coins y " + (stake.isEmpty() ? "ningun objeto"
+                    : stake.stream().map(l -> Items.describe(l.item(), l.amount())).toList());
+        }
     }
 
     final long id;
     final Terms terms;
     final Side[] sides;
+    /** El menu de la apuesta mientras la deciden, o null. */
+    Table table;
     /** Coins retenidas de verdad. */
     final List<Movement> held = new ArrayList<>();
     /** Se estan cobrando ahora mismo. */

@@ -119,7 +119,12 @@ public final class Prizes {
         }
         mine.remove(found);
         marks.take(p, prize);
-        p.getInventory().addItem(found.item());
+        if (found.item().getAmount() <= found.item().getMaxStackSize()) {
+            p.getInventory().addItem(found.item());
+        } else {
+            // Un monton mas grande de lo normal: addItem lo partiria y lo que no cupiera se perderia.
+            p.getInventory().setItem(p.getInventory().firstEmpty(), found.item());
+        }
         return true;
     }
 

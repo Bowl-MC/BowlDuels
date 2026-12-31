@@ -17,7 +17,7 @@ import net.bowlmc.kit.data.Migrations;
 
 /** La base de datos. Todo bloquea: se llama desde el hilo de datos, menos {@link #unfinished} al arrancar. */
 public final class DuelStore {
-    public static final Migrations MIGRATIONS = new Migrations("db", "bowlduels", 1);
+    public static final Migrations MIGRATIONS = new Migrations("db", "bowlduels", 2);
 
     private interface Work {
         void run(Connection c) throws SQLException;
@@ -61,27 +61,39 @@ public final class DuelStore {
 
     public void create(DuelRow d, Collection<Movement> charges) {
         transaction(c -> {
-            update(c, "INSERT INTO duels(id, a, a_name, b, b_name, kit, bet, status) VALUES(?,?,?,?,?,?,?,'OPEN')",
-                    d.id(), d.a(), d.aName(), d.b(), d.bName(), d.kit(), d.bet());
+            update(c, "INSERT INTO duels(id, a, a_name, b, b_name, kit, bet, bet_b, status)"
+                    + " VALUES(?,?,?,?,?,?,?,?,'OPEN')",
+                    d.id(), d.a(), d.aName(), d.b(), d.bName(), d.kit(), d.betA(), d.betB());
             for (Movement m : charges) {
                 put(c, m);
             }
         });
     }
 
-    /** Guarda como estaban los dos antes de tocarlos. */
-    public void begin(long duel, String arena, Map<UUID, byte[]> pre) {
+    /**
+     * Guarda como estaban los dos antes de tocarlos y lo que apuestan, todo a la vez: {@code pre} ya no lleva los
+     * objetos de {@code stakes}. Se puede repetir: vale lo ultimo.
+     */
+    public void begin(long duel, String arena, Map<UUID, byte[]> pre, Collection<Prize> stakes) {
         transaction(c -> {
             update(c, "UPDATE duels SET arena=? WHERE id=?", arena, duel);
             for (var e : pre.entrySet()) {
                 update(c, "INSERT OR REPLACE INTO states(duel, player, pre) VALUES(?,?,?)", duel, e.getKey(),
                         e.getValue());
             }
+            for (Prize p : stakes) {
+                update(c, "INSERT OR REPLACE INTO stakes(id, duel, player, item, state) VALUES(?,?,?,?,'HELD')",
+                        p.id(), p.duel(), p.player(), p.item());
+            }
         });
     }
 
-    /** Se puede repetir con otro resultado: vale el ultimo. */
-    public void finish(Outcome o) {
+    /**
+     * Se puede repetir con otro resultado: vale el ultimo. Lo apostado pasa a los premios de quien gana o, si no gana
+     * nadie, a los de su dueno. Devuelve esos premios.
+     */
+    public List<Prize> finish(Outcome o) {
+        List<Prize> given = new ArrayList<>();
         transaction(c -> {
             update(c, "UPDATE duels SET status=?, winner=?, reason=?, ended_at=? WHERE id=?",
                     o.winner() == null ? "CANCELLED" : "FINISHED", o.winner(), o.reason(),
@@ -95,10 +107,44 @@ public final class DuelStore {
             }
             update(c, "DELETE FROM prizes WHERE duel=?", o.duel());
             addPrizes(c, o.prizes());
+            // Si no se llego a tocar a nadie, lo apostado nunca salio de su inventario.
+            given.addAll(o.untouched() ? List.of() : stakes(c, "duel=" + o.duel(), o.winner()));
+            addPrizes(c, given);
+            update(c, "UPDATE stakes SET state=? WHERE duel=?", o.untouched() ? "VOID" : "GIVEN", o.duel());
             for (Movement m : o.payments()) {
                 put(c, m);
             }
         });
+        return given;
+    }
+
+    // lo apostado
+
+    /** Como premios de {@code winner} o, si es null, de quien lo aposto. */
+    private static List<Prize> stakes(Connection c, String which, UUID winner) throws SQLException {
+        List<Prize> out = new ArrayList<>();
+        try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery(
+                "SELECT id, duel, player, item FROM stakes WHERE " + which + " ORDER BY id")) {
+            while (rs.next()) {
+                out.add(new Prize(rs.getLong(1), rs.getLong(2),
+                        winner != null ? winner : UUID.fromString(rs.getString(3)), rs.getBytes(4)));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Al arrancar: lo apostado en duelos que corto una caida pasa a los premios de su dueno. Su inventario guardado
+     * no lo lleva, asi que no sale dos veces. Devuelve cuantos objetos son.
+     */
+    public int returnStakes() {
+        List<Prize> held = new ArrayList<>();
+        transaction(c -> {
+            held.addAll(stakes(c, "state='HELD'", null));
+            addPrizes(c, held);
+            update(c, "UPDATE stakes SET state='GIVEN' WHERE state='HELD'");
+        });
+        return held.size();
     }
 
     // libro de coins
@@ -123,7 +169,8 @@ public final class DuelStore {
         try (Statement s = db.connection().createStatement()) {
             long last = 0;
             try (ResultSet rs = s.executeQuery("SELECT MAX(COALESCE((SELECT MAX(id) FROM duels), 0),"
-                    + " COALESCE((SELECT MAX(id) FROM movements), 0), COALESCE((SELECT MAX(id) FROM prizes), 0))")) {
+                    + " COALESCE((SELECT MAX(id) FROM movements), 0), COALESCE((SELECT MAX(id) FROM prizes), 0),"
+                    + " COALESCE((SELECT MAX(id) FROM stakes), 0))")) {
                 last = rs.next() ? rs.getLong(1) : 0;
             }
             List<Long> duels = new ArrayList<>();
@@ -226,9 +273,15 @@ public final class DuelStore {
         });
     }
 
-    /** Borra los inventarios guardados de duelos viejos ya devueltos. El resto del historial ocupa poco y se queda. */
+    /**
+     * Borra los inventarios y las apuestas guardados de duelos viejos ya devueltos. El resto del historial ocupa poco
+     * y se queda.
+     */
     public void purge(long before) {
-        transaction(c -> update(c, "DELETE FROM states WHERE settled=1 AND duel IN"
-                + " (SELECT id FROM duels WHERE ended_at < ?)", before));
+        transaction(c -> {
+            String old = " AND duel IN (SELECT id FROM duels WHERE ended_at < ?)";
+            update(c, "DELETE FROM states WHERE settled=1" + old, before);
+            update(c, "DELETE FROM stakes WHERE state<>'HELD'" + old, before);
+        });
     }
 }
