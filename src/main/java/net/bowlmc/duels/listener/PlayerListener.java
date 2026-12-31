@@ -2,6 +2,7 @@ package net.bowlmc.duels.listener;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.bowlmc.duels.config.DuelsConfig;
 import net.bowlmc.duels.duel.Duel;
@@ -234,7 +235,8 @@ public final class PlayerListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onGameMode(PlayerGameModeChangeEvent e) {
-        if (duels.inDuel(e.getPlayer().getUniqueId()) && e.getNewGameMode() != org.bukkit.GameMode.SURVIVAL) {
+        UUID id = e.getPlayer().getUniqueId();
+        if (duels.inDuel(id) && !duels.isRestoring(id) && e.getNewGameMode() != org.bukkit.GameMode.SURVIVAL) {
             e.setCancelled(true);
         }
     }
@@ -290,15 +292,15 @@ public final class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onClick(InventoryClickEvent e) {
-        if (e.getWhoClicked() instanceof Player p) {
-            freeze(p, e);
+        if (!duels.canSort(e.getWhoClicked().getUniqueId())) {
+            e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent e) {
-        if (e.getWhoClicked() instanceof Player p) {
-            freeze(p, e);
+        if (!duels.canSort(e.getWhoClicked().getUniqueId())) {
+            e.setCancelled(true);
         }
     }
 
@@ -324,7 +326,9 @@ public final class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent e) {
-        freeze(e.getPlayer(), e);
+        if (!duels.canSort(e.getPlayer().getUniqueId())) {
+            e.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

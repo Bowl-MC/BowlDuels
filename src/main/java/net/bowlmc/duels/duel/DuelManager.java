@@ -88,6 +88,7 @@ public final class DuelManager {
     private final Map<UUID, Long> pending;
     /** A quien estamos moviendo nosotros ahora mismo. */
     private final Set<UUID> moving = new HashSet<>();
+    private UUID restoring;
     private int ticks;
 
     public DuelManager(Plugin plugin, Supplier<DuelsConfig> config, Messages messages, DataThread data,
@@ -141,6 +142,12 @@ public final class DuelManager {
         return locks.isLocked(player) || d != null && d.phase != Phase.FIGHT;
     }
 
+    /** Puede ordenar su inventario: peleando y tambien en la cuenta atras, con el kit ya puesto. */
+    public boolean canSort(UUID player) {
+        Duel d = active(player);
+        return !locks.isLocked(player) && (d == null || d.phase == Phase.FIGHT || d.phase == Phase.COUNTDOWN);
+    }
+
     /** Tiene un duelo en marcha, aunque sea esperando arena. */
     public boolean duelOpen(UUID player) {
         return duels.containsKey(player) || locks.isLocked(player);
@@ -154,6 +161,11 @@ public final class DuelManager {
     public boolean fighting(UUID a, UUID b) {
         Duel d = duels.get(a);
         return d != null && d.phase == Phase.FIGHT && !a.equals(b) && d.has(b);
+    }
+
+    /** Se le esta devolviendo lo suyo, tambien el modo de juego que tenia. */
+    public boolean isRestoring(UUID player) {
+        return player.equals(restoring);
     }
 
     public boolean isMoving(UUID player) {
@@ -911,7 +923,12 @@ public final class DuelManager {
         // El juego recuerda unos segundos al ultimo que le pego: una muerte ya fuera se le apuntaria al rival.
         p.setKiller(null);
         p.getInventory().setContents(contents);
-        Bodies.restoreVitals(p, s);
+        restoring = p.getUniqueId();
+        try {
+            Bodies.restoreVitals(p, s);
+        } finally {
+            restoring = null;
+        }
         marks.returned(p, duel);
         marks.place(p, s.place());
     }
