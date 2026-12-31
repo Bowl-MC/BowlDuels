@@ -95,8 +95,19 @@ public final class Kits {
             return exact;
         }
         String id = KitNames.id(typed);
-        return id.isEmpty() ? null : kits.values().stream()
-                .filter(k -> key(k.id()).equals(id) || KitNames.id(k.name()).equals(id)).findFirst().orElse(null);
+        // Un nombre solo de simbolos no tiene letras que comparar: se mira tal cual.
+        String shown = KitNames.plain(typed);
+        return kits.values().stream().filter(k -> id.isEmpty() ? KitNames.plain(k.name()).equals(shown)
+                : key(k.id()).equals(id) || KitNames.id(k.name()).equals(id)).findFirst().orElse(null);
+    }
+
+    /** Identificador para un kit nuevo. Si el nombre es solo de simbolos, "kit" con el primer numero libre. */
+    public String newId(String name) {
+        String id = KitNames.id(name);
+        for (int n = 1; id.isEmpty(); n++) {
+            id = kits.containsKey("kit_" + n) ? "" : "kit_" + n;
+        }
+        return id;
     }
 
     /** Los nombres, para juntarlos con los textos del plugin. */

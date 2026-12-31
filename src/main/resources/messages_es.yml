@@ -250,7 +250,6 @@ admin:
   kit-new: "<green>Kit guardado: <white><kit></white>. Para las órdenes se llama <white><id></white>."
   kit-renamed: "<green>Listo. Ahora se ve así: <white><kit>"
   kit-name-blank: "<red>Escribe un nombre que se pueda leer: ahora solo hay colores o nada."
-  kit-name-letters: "<red>El nombre tiene que llevar al menos una letra o un número."
   kit-name-taken: "<red>Ese nombre ya es de otro kit: <white><kit>"
   icon-empty: "<red>Lleva en la mano el objeto que quieres de icono."
   name-bad: "<red>El nombre de una arena solo puede llevar letras, números, guion y guion bajo (24 como mucho)."

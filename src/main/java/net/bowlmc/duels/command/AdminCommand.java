@@ -162,7 +162,7 @@ public final class AdminCommand {
         p.closeInventory();
         ItemStack[] items = Items.copy(p.getInventory().getContents());
         Kit old = kits.find(typed);
-        String id = old == null ? KitNames.id(typed) : old.id();
+        String id = old == null ? kits.newId(typed) : old.id();
         if (Items.present(items).isEmpty()) {
             say(p, "admin.kit-empty");
         } else if (old != null) {
@@ -173,9 +173,7 @@ public final class AdminCommand {
                 say(p, "admin.kit-saved", "kit", id);
             }
         } else if (nameOk(p, typed, null)) {
-            if (id.isEmpty()) {
-                say(p, "admin.kit-name-letters");
-            } else if (kits.all().size() >= Kits.MAX) {
+            if (kits.all().size() >= Kits.MAX) {
                 say(p, "admin.kit-max", "max", String.valueOf(Kits.MAX));
             } else {
                 kits.put(new Kit(id, typed, Icons.choose(p.getInventory().getItemInMainHand(), items), items));

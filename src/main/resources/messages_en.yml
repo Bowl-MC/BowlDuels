@@ -250,7 +250,6 @@ admin:
   kit-new: "<green>Kit saved: <white><kit></white>. In commands it is called <white><id></white>."
   kit-renamed: "<green>Done. It now looks like this: <white><kit>"
   kit-name-blank: "<red>Write a name people can read: right now it is only colors or nothing."
-  kit-name-letters: "<red>The name needs at least one letter or number."
   kit-name-taken: "<red>Another kit already has that name: <white><kit>"
   icon-empty: "<red>Hold the item you want as the icon."
   name-bad: "<red>An arena name can only have letters, numbers, dashes and underscores (24 at most)."
