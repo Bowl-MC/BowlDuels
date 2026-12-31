@@ -1,0 +1,105 @@
+# BowlDuels
+# Los textos estan en messages_es.yml y messages_en.yml. Los kits y las arenas se cambian con /duel kit y /duel arena.
+
+# Idioma: es o en.
+language: es
+# Escribir los textos en small caps (letras pequenas en mayuscula, sin tildes).
+small-caps: true
+
+requests:
+  # Segundos que un reto sigue en pie.
+  expire-seconds: 60
+  # Segundos desde el ultimo golpe entre jugadores en los que no se puede retar, aceptar ni empezar. Si hay
+  # PvPManager, tambien cuenta el combate que diga el.
+  combat-seconds: 15
+  # Mundos desde los que no se puede retar ni aceptar.
+  closed-worlds: []
+
+duel:
+  countdown-seconds: 5
+  # Segundos que siguen en la arena al acabar.
+  end-seconds: 3
+  # Si nadie gana en este tiempo, empate: no pierde nadie.
+  limit-minutes: 10
+  # Con kit, si se pueden poner bloques, cubos y cristales. Al acabar se quita todo.
+  kit-blocks: true
+  # Unicos comandos que se pueden usar dentro de un duelo, ademas de /duel.
+  allowed-commands: [msg, tell, w, r, reply]
+
+bets:
+  # Apostar coins. Hace falta Vault y un plugin de economia.
+  enabled: true
+  min: 1
+  max: 1000000000000
+
+own-inventory:
+  # Jugar con el inventario propio: quien gana se queda con lo que lleva el otro.
+  enabled: true
+  # Lo unico que se puede colocar. Se gasta: al acabar, la arena vuelve a su sitio.
+  placeable: [COBWEB, OBSIDIAN, END_CRYSTAL, WATER_BUCKET, LAVA_BUCKET, TNT, RESPAWN_ANCHOR]
+
+arenas:
+  # Mundo vacio que crea el plugin. Cambiarlo pide reiniciar.
+  world: duels
+  # Medidas por dentro de las arenas nuevas. Las ya hechas no cambian.
+  width: 20
+  length: 50
+  # Alto de las paredes que se ven, y alto hasta el techo invisible.
+  wall-height: 6
+  height: 16
+  # Bloques entre una arena y la siguiente.
+  spacing: 128
+  # Bloques que se repasan en cada tick al limpiar o construir. Mas alto, mas rapido y mas trabajo por tick.
+  blocks-per-tick: 4000
+
+# Dias que se guarda el inventario de antes de cada duelo ya cerrado, por si hay una reclamacion.
+keep-days: 30
+
+# Disenos de /duel arena crear <nombre> <tema>. Cada lista son los bloques que se mezclan en esa parte. Anade, quita o
+# cambia los que quieras. Solo se usan al construir: una arena ya hecha se retoca con /duel arena editar.
+themes:
+  desierto:
+    biome: desert
+    base: [SANDSTONE]
+    floor: [SMOOTH_SANDSTONE, SMOOTH_SANDSTONE, SAND, SANDSTONE, CUT_SANDSTONE]
+    wall: [SANDSTONE, SMOOTH_SANDSTONE, CUT_SANDSTONE, TERRACOTTA]
+    trim: [CHISELED_SANDSTONE]
+    light: [SHROOMLIGHT]
+    column: [CHISELED_RED_SANDSTONE]
+    plants: [DEAD_BUSH]
+  warden:
+    biome: deep_dark
+    base: [DEEPSLATE]
+    floor: [SCULK, DEEPSLATE_TILES, CRACKED_DEEPSLATE_TILES, DEEPSLATE, DEEPSLATE_TILES]
+    wall: [DEEPSLATE_BRICKS, CRACKED_DEEPSLATE_BRICKS, DEEPSLATE_TILES, SCULK]
+    trim: [CHISELED_DEEPSLATE]
+    light: [SOUL_LANTERN]
+    column: [REINFORCED_DEEPSLATE]
+    plants: []
+  cerezos:
+    biome: cherry_grove
+    base: [DIRT]
+    floor: [GRASS_BLOCK, GRASS_BLOCK, GRASS_BLOCK, MOSS_BLOCK]
+    wall: [CHERRY_PLANKS, STRIPPED_CHERRY_WOOD, CHERRY_PLANKS, PINK_TERRACOTTA]
+    trim: [CHERRY_WOOD]
+    light: [PEARLESCENT_FROGLIGHT]
+    column: [CHERRY_LOG]
+    plants: [PINK_PETALS, PINK_TULIP, SHORT_GRASS]
+  nether:
+    biome: crimson_forest
+    base: [NETHERRACK]
+    floor: [NETHERRACK, CRIMSON_NYLIUM, BLACKSTONE, NETHERRACK]
+    wall: [NETHER_BRICKS, CRACKED_NETHER_BRICKS, RED_NETHER_BRICKS, POLISHED_BLACKSTONE_BRICKS]
+    trim: [CHISELED_NETHER_BRICKS]
+    light: [GLOWSTONE]
+    column: [BASALT]
+    plants: [CRIMSON_ROOTS, CRIMSON_FUNGUS]
+  hielo:
+    biome: ice_spikes
+    base: [SNOW_BLOCK]
+    floor: [SNOW_BLOCK, SNOW_BLOCK, SNOW_BLOCK, LIGHT_BLUE_CONCRETE_POWDER]
+    wall: [PACKED_ICE, BLUE_ICE, SNOW_BLOCK, LIGHT_BLUE_STAINED_GLASS]
+    trim: [BLUE_ICE]
+    light: [SEA_LANTERN]
+    column: [PACKED_ICE]
+    plants: []
