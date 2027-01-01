@@ -81,7 +81,8 @@ dice si llegó a hacerse. Un pago que falla se reintenta, nunca se da por hecho.
 `APUESTA` (solo si la hay) > `ESPERA` (coins retenidas, cola) > `ENTRADA` (se guarda el estado) > `CUENTA` > `PELEA` > `FINAL` (3 s) > cerrado.
 
 - **[decisión]** Si los dos se desconectan con menos de medio segundo de diferencia, es una caída de la red: se anula.
-- **[decisión]** Límite de 10 minutos. Si nadie gana, empate: lo apostado vuelve y, con inventario propio, cada uno se
+- **[decisión]** Sin límite de tiempo (`duel.limit-minutes: 0`, lo pidió Miguel el 1-ene-2027; antes eran 10 minutos). Quien
+  quiera parar usa `/duel rendirse`, y el staff `/duel anular`. Si se pone un límite y nadie gana, empate: lo apostado vuelve y, con inventario propio, cada uno se
   queda con lo que le quede. No se rebobina, porque así un vale o una nota de coins gastados en la arena volverían.
 - **[decisión]** Tras una caída del servidor sí se rebobina, también con inventario propio.
 - **[decisión]** Con inventario propio, si a alguien le falta algo que llevaba al confirmar, no empieza.

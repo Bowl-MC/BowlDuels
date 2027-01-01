@@ -13,6 +13,7 @@ import java.util.TreeSet;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import net.bowlmc.duels.config.DuelsConfig;
 import net.bowlmc.kit.text.MessageFiles;
 import net.bowlmc.kit.text.Messages;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -82,6 +83,17 @@ class ResourcesTest {
         }
         assertThat(wanted.stream().filter(k -> !es.isString(k) && !es.isConfigurationSection(k)
                 && !k.startsWith("bets."))).isEmpty();
+    }
+
+    @Test
+    void duelsHaveNoTimeLimitUnlessOneIsSet() throws Exception {
+        YamlConfiguration c = yaml("/config.yml");
+        // Los materiales necesitan el registro del servidor.
+        c.set("themes", null);
+        c.set("own-inventory.placeable", null);
+        assertThat(DuelsConfig.from(c, Logger.getAnonymousLogger()).limitMillis()).isZero();
+        c.set("duel.limit-minutes", 15);
+        assertThat(DuelsConfig.from(c, Logger.getAnonymousLogger()).limitMillis()).isEqualTo(900_000);
     }
 
     @Test

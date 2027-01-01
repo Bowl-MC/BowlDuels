@@ -33,7 +33,7 @@ public record DuelsConfig(long requestMillis, long combatMillis, int countdownSe
                 n.integer("requests.combat-seconds", 15, 0, 120) * 1000L,
                 n.integer("duel.countdown-seconds", 5, 1, 30),
                 n.integer("duel.end-seconds", 3, 0, 15) * 1000L,
-                n.integer("duel.limit-minutes", 10, 1, 60) * 60_000L,
+                n.integer("duel.limit-minutes", 0, 0, 1440) * 60_000L,
                 lower(c.getStringList("duel.allowed-commands")),
                 Set.copyOf(c.getStringList("requests.closed-worlds")),
                 c.getBoolean("bets.enabled"),

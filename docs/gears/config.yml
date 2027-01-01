@@ -19,8 +19,8 @@ duel:
   countdown-seconds: 5
   # Segundos que siguen en la arena al acabar.
   end-seconds: 3
-  # Si nadie gana en este tiempo, empate: no pierde nadie.
-  limit-minutes: 10
+  # Minutos que puede durar un duelo. Si nadie gana en ese tiempo, empate: no pierde nadie. Con 0 no hay limite.
+  limit-minutes: 0
   # Con kit, si se pueden poner bloques, cubos y cristales. Al acabar se quita todo.
   kit-blocks: true
   # Unicos comandos que se pueden usar dentro de un duelo, ademas de /duel.

@@ -749,7 +749,11 @@ public final class DuelManager {
                 move(p, d.arena.spawn(arenas.world(), i));
             }
         }
-        long left = config.get().limitMillis() - passed;
+        long limit = config.get().limitMillis();
+        if (limit == 0) {
+            return;
+        }
+        long left = limit - passed;
         if (left <= 0) {
             finish(d, -1, "limit");
         } else if (left <= LIMIT_WARNING_MILLIS && !d.warnedLimit) {
